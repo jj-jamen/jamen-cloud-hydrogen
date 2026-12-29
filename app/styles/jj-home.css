@@ -795,6 +795,15 @@ body:has(.jj-home) {
   overflow: hidden;
 }
 
+/* Not on screen yet: the hexagons will bring it in. */
+.jj-work a[data-waiting=""] {
+  visibility: hidden;
+}
+
+.jj-work__colour {
+  display: none;
+}
+
 .jj-work img {
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -816,25 +825,41 @@ body:has(.jj-home) {
 }
 
 @media (hover: hover) {
-  .jj-work img {
+  .jj-work img:not(.jj-work__colour) {
     filter: grayscale(1) var(--jj-dim);
-    transition: filter 0.3s;
+    transition: filter 0.4s;
   }
 
-  .jj-work a:is(:hover, :focus-visible) img {
-    filter: none;
+  /* The colour lies on top. The script opens it cell by cell; without it, it just shows. */
+  .jj-work .jj-work__colour {
+    position: absolute;
+    display: block;
+    inset: 0;
+    height: 100%;
+    clip-path: inset(50%);
+  }
+
+  .jj-work a:is(:hover, :focus-visible) .jj-work__colour {
+    clip-path: none;
+  }
+
+  /* The others step back. */
+  .jj-work:has(a:is(:hover, :focus-visible)) a:not(:hover, :focus-visible) img:not(.jj-work__colour) {
+    filter: grayscale(1) var(--jj-dim) brightness(0.72);
   }
 
   .jj-work__name {
     position: absolute;
-    inset: auto 0 0;
-    padding: 7px 10px 8px;
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    padding: 6px 10px 7px;
     background: var(--jj-action);
     color: var(--jj-action-text);
     font-size: 13px;
     line-height: 17px;
-    opacity: 0;
-    transition: opacity 0.2s;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.2s;
   }
 
   .jj-work__name span {
@@ -843,7 +868,57 @@ body:has(.jj-home) {
   }
 
   .jj-work a:is(:hover, :focus-visible) .jj-work__name {
-    opacity: 1;
+    clip-path: inset(0);
+    transition: clip-path 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.15s;
+  }
+}
+
+/* The picture you point at grows until it shows its whole page; its row and column share the rest. */
+@media (hover: hover) and (min-width: 640px) {
+  .jj-work {
+    --jj-columns: 1fr 1fr 1fr;
+    --jj-rows: 1fr 1fr;
+    aspect-ratio: 2.4;
+    grid-template: var(--jj-rows) / var(--jj-columns);
+    transition: grid-template-columns 0.55s cubic-bezier(0.3, 0.9, 0.2, 1),
+      grid-template-rows 0.55s cubic-bezier(0.3, 0.9, 0.2, 1);
+  }
+
+  .jj-work > li {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .jj-work a,
+  .jj-work img {
+    height: 100%;
+  }
+
+  /* One line, so that it does not wrap while the picture is still growing. */
+  .jj-work__name {
+    white-space: nowrap;
+  }
+}
+
+@media (hover: hover) and (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .jj-work:has(li:nth-child(3n + 1) a:is(:hover, :focus-visible)) {
+    --jj-columns: 1.9fr 1fr 1fr;
+  }
+
+  .jj-work:has(li:nth-child(3n + 2) a:is(:hover, :focus-visible)) {
+    --jj-columns: 1fr 1.9fr 1fr;
+  }
+
+  .jj-work:has(li:nth-child(3n) a:is(:hover, :focus-visible)) {
+    --jj-columns: 1fr 1fr 1.9fr;
+  }
+
+  .jj-work:has(li:nth-child(-n + 3) a:is(:hover, :focus-visible)) {
+    --jj-rows: 2.2fr 1fr;
+  }
+
+  .jj-work:has(li:nth-child(n + 4) a:is(:hover, :focus-visible)) {
+    --jj-rows: 1fr 2.2fr;
   }
 }
 
@@ -1059,7 +1134,7 @@ body:has(.jj-home) {
   }
 
   .jj-work {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: var(--jj-columns, repeat(3, minmax(0, 1fr)));
   }
 
   .jj-footer__columns {
