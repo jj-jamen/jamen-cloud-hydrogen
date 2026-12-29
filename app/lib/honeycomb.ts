@@ -13,6 +13,7 @@ export const VIEW = { width: WIDTH, height: HEIGHT + HEADROOM };
 
 const HILL = 46; // How far around the pointer cells rise.
 const PEAK = 13; // How high the cell under the pointer rises.
+const HOME_LIFT = 4; // The Philippines always stands a little higher than the rest.
 const WAVE_SPEED = 300; // Map units a second.
 const LEVELS = 10; // Steps between a resting and a fully lit cell.
 
@@ -58,6 +59,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
   const place = unpackLand(LAND, CELLS);
   const country = PLACES.map(([, name]) => name);
   const always = PLACES.map(([, name]) => name === "United States" || name === "Australia");
+  const homePlace = place[HOME_CELL] ?? SEA;
   const xs = new Float32Array(CELLS);
   const ys = new Float32Array(CELLS);
   const fromHome = new Float32Array(CELLS);
@@ -88,8 +90,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
   let land: { top: string; left: string; right: string }[] = [];
   let lit: typeof land = [];
   let seaLine = "";
-  let marker = "";
-  let markerSide = "";
+  let here: typeof land = [];
 
   const readColours = () => {
     const style = getComputedStyle(canvas);
@@ -106,8 +107,8 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
     land = steps(rest, accent);
     lit = steps(mix(ground, accent, 0.78), mix(accent, text, 0.55));
     seaLine = css(accent);
-    marker = css(text);
-    markerSide = css(mix(text, ground, 0.5));
+    const home = read("--jj-here");
+    here = steps(home, mix(home, text, 0.45));
   };
 
   const hexagon = (x: number, y: number, radius: number) => {
@@ -158,7 +159,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
         }
         const appear = Math.min(1, Math.max(0, (revealed - (fromHome[cell] ?? 0)) / 26));
         if (!appear) continue;
-        const colours = (always[index] ? lit : land)[Math.round(Math.min(1, shine) * LEVELS)];
+        const colours = (index === homePlace ? here : always[index] ? lit : land)[Math.round(Math.min(1, shine) * LEVELS)];
         if (!colours) continue;
         const lift = height[cell] ?? 0;
         const size = radius * appear;
@@ -182,22 +183,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
         for (let at = 0; at < list.length; at += 3) hexagon(list[at] ?? 0, list[at + 1] ?? 0, list[at + 2] ?? 0);
         pen.fill();
       }
-      if (row === Math.floor(HOME_CELL / COLUMNS) + 1) drawHome();
     }
-  };
-
-  const drawHome = () => {
-    const lift = 5 + (height[HOME_CELL] ?? 0);
-    const size = PITCH * 1.05;
-    pen.fillStyle = markerSide;
-    pen.beginPath();
-    wall(home.x, home.y, size, lift, -1);
-    wall(home.x, home.y, size, lift, 1);
-    pen.fill();
-    pen.fillStyle = marker;
-    pen.beginPath();
-    hexagon(home.x, home.y - lift, size);
-    pen.fill();
   };
 
   /** Moves everything on by the given seconds. Returns whether anything is still moving. */
@@ -261,6 +247,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
         shine = Math.max(shine, crest);
       }
       if (still) rise = 0;
+      if (index === homePlace) rise += HOME_LIFT;
 
       const nowHigh = height[cell] ?? 0;
       const nowLit = glow[cell] ?? 0;

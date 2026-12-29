@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
 import type { Engine } from "~/lib/honeycomb";
 import { gapToManila, timeIn } from "~/lib/world-time";
@@ -131,7 +131,12 @@ export function HoneycombMap() {
       {revealed && home && now && world ? (
         <p
           className="jj-map__home"
-          style={{ left: share(home.x, world.VIEW.width), top: share(home.y, world.VIEW.height) }}
+          style={
+            {
+              "--jj-home-left": share(home.x + world.MAP.pitch * 2, world.VIEW.width),
+              top: share(home.y, world.VIEW.height),
+            } as CSSProperties
+          }
         >
           Manila
           <span>{timeIn("Asia/Manila", now)}</span>
@@ -154,7 +159,7 @@ export function HoneycombMap() {
               {place[0]}, {place[1]}
             </strong>
             <span>
-              {timeIn(place[2], now)}, {gapToManila(place[2], now)}
+              {timeIn(place[2], now)}, {place[1] === "Philippines" ? "my time" : gapToManila(place[2], now)}
             </span>
           </>
         ) : null}

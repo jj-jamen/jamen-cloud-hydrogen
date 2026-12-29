@@ -26,6 +26,7 @@
   --jj-action: #e3edf7;
   --jj-action-text: #0d1118;
   --jj-accent: #6fc9f0;
+  --jj-here: #5cffc9;
   --jj-dot: #2f3949;
   --jj-dim: brightness(0.62);
   --jj-comment: #8593a7;
@@ -47,6 +48,7 @@
     --jj-action: #121a26;
     --jj-action-text: #ecf1f6;
     --jj-accent: #0b6791;
+    --jj-here: #2a2ae8;
     --jj-dot: #c3cfdb;
     --jj-dim: brightness(0.88);
     --jj-comment: #5a6879;
@@ -68,6 +70,7 @@
   --jj-action: #121a26;
   --jj-action-text: #ecf1f6;
   --jj-accent: #0b6791;
+  --jj-here: #2a2ae8;
   --jj-dot: #c3cfdb;
   --jj-dim: brightness(0.88);
   --jj-comment: #5a6879;
@@ -769,20 +772,31 @@ body:has(.jj-home) {
   white-space: nowrap;
 }
 
+/* On phones the label hugs the right edge: there is just enough sea for it. */
 .jj-place .jj-map__home {
-  margin: -14px 0 0 6px;
+  right: 2px;
+  margin-top: -25px;
   color: var(--jj-text);
   font-size: 11px;
-  line-height: 16px;
+  line-height: 14px;
   font-weight: 500;
   text-wrap: nowrap;
 }
 
-/* On phones there is only room for the name: the time shows on a tap. */
 .jj-map__home span {
-  display: none;
+  display: block;
   color: var(--jj-muted);
-  font: 400 11px/14px var(--jj-mono);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 12px;
+  letter-spacing: -0.02em;
+}
+
+/* The narrowest phones have no room beside the islands, so it sits above them. */
+@media (max-width: 385px) {
+  .jj-place .jj-map__home {
+    margin-top: -38px;
+  }
 }
 
 .jj-map__tip {
@@ -879,12 +893,16 @@ body:has(.jj-home) {
 
 @media (min-width: 640px) {
   .jj-place .jj-map__home {
+    right: auto;
+    left: var(--jj-home-left);
     margin: -20px 0 0 12px;
     font-size: 13px;
+    line-height: 16px;
   }
 
   .jj-map__home span {
-    display: block;
+    font: 400 11px/14px var(--jj-mono);
+    letter-spacing: normal;
   }
 
   .jj-home {
