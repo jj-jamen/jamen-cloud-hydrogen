@@ -13,6 +13,7 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useMatches,
   useNavigate,
   useRouteLoaderData,
 } from "react-router";
@@ -22,6 +23,7 @@ import { AnnouncementBar } from "~/components/AnnouncementBar";
 import { CartDrawer } from "~/components/CartDrawer";
 import { Footer } from "~/components/Footer";
 import { Header } from "~/components/Header";
+import { THEME_SCRIPT } from "~/components/home/ThemeToggle";
 import { SearchDrawer } from "~/components/SearchDrawer";
 import { CartProvider } from "~/lib/cart";
 import { cartHandlers } from "~/lib/cart-handlers";
@@ -117,9 +119,18 @@ export function Layout({ children }: { children: ReactNode }) {
   const rootData = useRouteLoaderData<typeof loader>("root");
 
   return (
-    <html lang={rootData ? getHtmlLang(rootData.locale.language) : "en"}>
+    // The theme script below may set data-theme before React starts.
+    <html
+      lang={rootData ? getHtmlLang(rootData.locale.language) : "en"}
+      suppressHydrationWarning
+    >
       <head>
         <meta charSet="utf-8" />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+        />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         {rootData ? (
           <ShopifyScripts
@@ -155,6 +166,10 @@ export default function App({ loaderData }: Route.ComponentProps) {
   // Only /cart reads the cart on the server, so other routes don't mark their responses as
   // personalized. Everywhere else the provider loads the cart in the browser.
   const cartRoute = useRouteLoaderData<typeof cartLoader>("routes/cart");
+  // A page can bring its own header and footer with `export const handle = { ownChrome: true }`.
+  const ownChrome = useMatches().some(
+    ({ handle }) => (handle as { ownChrome?: boolean } | undefined)?.ownChrome,
+  );
 
   return (
     // Keeps cart and predictive search requests under the locale's path prefix once the i18n
@@ -163,12 +178,18 @@ export default function App({ loaderData }: Route.ComponentProps) {
       <CartProvider initialData={cartRoute?.cartData}>
         <PageViewedTracker />
         <CartAnalyticsTracker />
-        <AnnouncementBar />
-        <Header shopInfo={loaderData.shopInfo} />
-        <Outlet />
-        <Footer shopInfo={loaderData.shopInfo} />
-        <CartDrawer />
-        <SearchDrawer />
+        {ownChrome ? (
+          <Outlet />
+        ) : (
+          <>
+            <AnnouncementBar />
+            <Header shopInfo={loaderData.shopInfo} />
+            <Outlet />
+            <Footer shopInfo={loaderData.shopInfo} />
+            <CartDrawer />
+            <SearchDrawer />
+          </>
+        )}
       </CartProvider>
     </LocaleProvider>
   );

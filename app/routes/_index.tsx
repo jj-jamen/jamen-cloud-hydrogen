@@ -1,173 +1,179 @@
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { gql, withStorefrontRateLimit } from "@shopify/hydrogen";
-import { Link, useRouteLoaderData } from "react-router";
+import { useState } from "react";
 
-import {
-  CollectionCard,
-  COLLECTION_CARD_FRAGMENT,
-  type CollectionCardData,
-} from "~/components/CollectionCard";
-import { HomeHero } from "~/components/HomeHero";
-import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
-import { selectHomeHero } from "~/lib/home-hero";
+import { CodeShowcase } from "~/components/home/CodeShowcase";
+import { CopyEmail } from "~/components/home/CopyEmail";
+import { DotMap } from "~/components/home/DotMap";
+import { HeroShader } from "~/components/home/HeroShader";
+import { HomeFooter, type HomePost } from "~/components/home/HomeFooter";
+import { HomeHeader } from "~/components/home/HomeHeader";
+import { ThemeToggle } from "~/components/home/ThemeToggle";
+import { WorkGrid } from "~/components/home/WorkGrid";
+import { BLOG_HANDLE, EMAIL, FEATURES, LINKEDIN, SERVICES_URL } from "~/content/home";
 import { storefrontClientContext } from "~/lib/storefront";
-import {
-  FALLBACK_SHOP_NAME,
-  formatPageTitle,
-  getShopNameFromRootMatch,
-} from "~/lib/storefront-shop";
-import type { loader as rootLoader } from "~/root";
 
 import type { Route } from "./+types/_index";
 
-const HOME_QUERY = gql(
-  `
-    query Home($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-      products(first: 8, sortKey: CREATED_AT, reverse: true) {
+import homeStylesHref from "~/styles/jj-home.css?url";
+
+const POSTS_QUERY = gql(`
+  query HomePosts($blog: String!, $country: CountryCode, $language: LanguageCode)
+  @inContext(country: $country, language: $language) {
+    blog(handle: $blog) {
+      articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
         nodes {
-          ...ProductCard
-        }
-      }
-      collections(first: 3) {
-        nodes {
-          ...CollectionCard
-        }
-      }
-      heroCollections: collections(first: 1, sortKey: UPDATED_AT, reverse: true) {
-        nodes {
+          id
           title
           handle
-          description
-          image {
-            url
-            altText
-          }
-          products(first: 1) {
-            nodes {
-              featuredImage {
-                url
-                altText
-              }
-            }
-          }
         }
       }
     }
-  `,
-  [PRODUCT_CARD_FRAGMENT, COLLECTION_CARD_FRAGMENT],
-);
+  }
+`);
 
-export function meta({ matches }: Route.MetaArgs) {
-  const shopName = getShopNameFromRootMatch(matches[0]);
-  return [
-    { title: formatPageTitle("Home", shopName) },
-    {
-      name: "description",
-      content: `Shop new arrivals and featured categories at ${shopName}.`,
+const TITLE = "John Jeffrey Jamen, Shopify app and theme developer";
+const DESCRIPTION =
+  "Shopify developer in Manila with 4+ years in the ecosystem, including 2+ years inside Shopify. I build custom apps and themes for Shopify stores.";
+
+// This page brings its own header and footer, so the root leaves the store ones out.
+export const handle = { ownChrome: true };
+
+export const links: Route.LinksFunction = () => [
+  { rel: "preload", href: interLatin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
+  { rel: "stylesheet", href: homeStylesHref },
+];
+
+export const meta: Route.MetaFunction = () => [
+  { title: TITLE },
+  { name: "description", content: DESCRIPTION },
+  { property: "og:title", content: TITLE },
+  { property: "og:description", content: DESCRIPTION },
+  { property: "og:type", content: "website" },
+  {
+    "script:ld+json": {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: "John Jeffrey Jamen",
+      jobTitle: "Shopify App & Theme Developer",
+      url: "https://jamen.cloud/",
+      email: `mailto:${EMAIL}`,
+      address: { "@type": "PostalAddress", addressLocality: "Manila", addressCountry: "PH" },
+      sameAs: [LINKEDIN],
     },
-  ];
-}
+  },
+];
 
 export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => {
-  const storefrontClient = context.get(storefrontClientContext);
-  const { data } = await storefrontClient.graphql(HOME_QUERY);
-
-  // New arrivals: the most recently created products (by creation date, not
-  // publication date), newest first, in the order the Storefront API returns.
-  const featuredProducts: ProductCardData[] = data?.products.nodes ?? [];
-  const featuredCollections: CollectionCardData[] = data?.collections.nodes ?? [];
-  // The hero features the most recently updated collection, independent of the
-  // category list above.
-  const heroCollections = data?.heroCollections.nodes ?? [];
-
-  return {
-    featuredProducts,
-    featuredCollections,
-    heroCollections,
-  };
+  // The posts are a small extra in the footer. If the store can't answer, or has no such blog
+  // (the demo shop used in local development), the page still loads and links to the blog.
+  try {
+    const { data } = await context
+      .get(storefrontClientContext)
+      .graphql(POSTS_QUERY, { variables: { blog: BLOG_HANDLE } });
+    const posts: HomePost[] = data?.blog?.articles.nodes ?? [];
+    return { posts };
+  } catch (error) {
+    console.error("Home posts query failed", error);
+    return { posts: [] };
+  }
 });
 
-function NewArrivals({ products }: { products: readonly ProductCardData[] }) {
-  return (
-    <section className="bg-surface w-full pt-20 pb-12" aria-labelledby="new-arrivals-heading">
-      <div className="max-w-page px-margin mx-auto mb-4 flex items-center justify-between gap-4">
-        <h2 id="new-arrivals-heading" className="type-heading-xl">
-          New arrivals
-        </h2>
-        <Link
-          to="/collections"
-          className="min-h-touch-target text-on-surface focus-visible:outline-accent inline-flex items-center gap-1 rounded-sm text-sm font-normal no-underline hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-opacity"
-        >
-          <span>Collections</span>
-          <span
-            className="inline-flex size-4 shrink-0 items-center justify-center"
-            aria-hidden="true"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-4"
-            >
-              <line x1="5" y1="12" x2="19" y2="12" />
-              <polyline points="12 5 19 12 12 19" />
-            </svg>
-          </span>
-        </Link>
-      </div>
-
-      {products.length > 0 ? (
-        <div className="max-w-page px-margin mx-auto contain-paint">
-          <ul
-            role="list"
-            className="grid grid-cols-1 gap-x-1 gap-y-10 md:grid-cols-2 lg:grid-cols-4"
-          >
-            {products.map((product) => (
-              <li key={product.handle}>
-                <ProductCard product={product} context="collection" />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-function ShopByCategory({ collections }: { collections: readonly CollectionCardData[] }) {
-  return (
-    <section className="w-full py-12" aria-labelledby="category-heading">
-      <h2 id="category-heading" className="type-heading-xl max-w-page px-margin mx-auto mb-4">
-        Shop by category
-      </h2>
-      {collections.length > 0 ? (
-        <ul role="list" className="max-w-page px-margin mx-auto grid grid-cols-1 md:grid-cols-3">
-          {collections.map((collection) => (
-            <li key={collection.handle}>
-              <CollectionCard collection={collection} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
-  );
-}
-
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const rootData = useRouteLoaderData<typeof rootLoader>("root");
-  const hero = selectHomeHero(
-    loaderData.heroCollections,
-    rootData?.shopInfo.name ?? FALLBACK_SHOP_NAME,
-  );
+  const [paused, setPaused] = useState(false);
 
   return (
-    <main className="flex-1" id="main-content" tabIndex={-1}>
-      <HomeHero hero={hero} />
-      <NewArrivals products={loaderData.featuredProducts} />
-      <ShopByCategory collections={loaderData.featuredCollections} />
-    </main>
+    <div className="jj-home">
+      <HomeHeader />
+      <main id="main-content" tabIndex={-1}>
+        <section className="jj-hero" aria-labelledby="jj-heading">
+          <HeroShader paused={paused} />
+          <div className="jj-hero__body">
+            <h1 id="jj-heading">
+              <span>Custom Shopify</span> <span>apps and themes</span>
+            </h1>
+            <CopyEmail />
+          </div>
+          <button
+            type="button"
+            className="jj-icon-button jj-hero__pause"
+            aria-pressed={paused}
+            onClick={() => setPaused(!paused)}
+          >
+            <span className="jj-hidden">Pause the background</span>
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <path d={paused ? "M4 2.5v11L13 8z" : "M4 3h3v10H4zM9 3h3v10H9z"} />
+            </svg>
+          </button>
+        </section>
+
+        <div className="jj-content">
+          <div className="jj-topbar">
+            <ThemeToggle />
+          </div>
+          <section className="jj-section jj-section--first">
+            <p className="jj-intro">
+              I’m JJ, a Shopify developer with 4+ years in the ecosystem, including 2+ years inside Shopify
+              as a Technical Merchant Specialist.
+            </p>
+            <CodeShowcase />
+          </section>
+
+          <section className="jj-section jj-features" aria-label="What I do">
+            <ul role="list">
+              {FEATURES.map((feature) => (
+                <li key={feature.title}>
+                  <h2 className="jj-title-s">{feature.title}</h2>
+                  <p>{feature.text}</p>
+                </li>
+              ))}
+            </ul>
+            <a className="jj-button" href={SERVICES_URL}>
+              See all services
+            </a>
+          </section>
+
+          <section className="jj-section jj-section--ruled" id="projects" aria-labelledby="jj-work-title">
+            <h2 id="jj-work-title" className="jj-title-l">
+              Stores and apps I’ve built
+            </h2>
+            <WorkGrid />
+          </section>
+
+          <section className="jj-section jj-section--ruled jj-place" id="contact" aria-labelledby="jj-place-title">
+            <h2 id="jj-place-title" className="jj-title-l">
+              Based in Manila, working remotely
+            </h2>
+            <DotMap />
+            <p>
+              I overlap with Australian business hours and US evenings, and I reply within one business day.
+            </p>
+            <p>
+              <strong>Hiring?</strong> I’m open to freelance projects, and to part-time or full-time Shopify
+              developer roles.
+            </p>
+            <div className="jj-place__links">
+              <a className="jj-button" href={`mailto:${EMAIL}`}>
+                Email me
+              </a>
+              <a className="jj-button jj-button--quiet" href={LINKEDIN}>
+                LinkedIn
+              </a>
+            </div>
+          </section>
+
+          <section className="jj-again" aria-labelledby="jj-again-title">
+            <HeroShader paused={paused} />
+            <div>
+              <h2 id="jj-again-title">Start a project</h2>
+              <p>Need it built? Need it fixed? Let’s talk.</p>
+              <CopyEmail />
+            </div>
+          </section>
+
+          <HomeFooter posts={loaderData.posts} />
+        </div>
+      </main>
+    </div>
   );
 }
