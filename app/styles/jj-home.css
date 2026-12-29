@@ -792,13 +792,6 @@ body:has(.jj-home) {
   letter-spacing: -0.02em;
 }
 
-/* Phones of 320px have no sea left beside Luzon, so it stands above the islands. */
-@media (max-width: 350px) {
-  .jj-place .jj-map__home {
-    transform: translateY(calc(-100% - 9px));
-  }
-}
-
 .jj-map__tip {
   display: grid;
   gap: 2px;

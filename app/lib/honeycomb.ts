@@ -1,54 +1,36 @@
-import { HOME, HOME_LAND, LAND, MAP, PLACES } from "~/content/world-map";
+import { HOME, LAND, MAP, PLACES } from "~/content/world-map";
 
 import { unpackLand } from "./unpack-land";
 
-const { width: WIDTH, height: HEIGHT, pitch: PITCH, inset: INSET, columns: COLUMNS, rows: ROWS } = MAP;
+const { width: WIDTH, height: HEIGHT, pitch: PITCH, columns: COLUMNS, rows: ROWS } = MAP;
 const CELLS = COLUMNS * ROWS;
 const ROW_HEIGHT = (PITCH * Math.sqrt(3)) / 2;
-const HOME_ROW_HEIGHT = (HOME.pitch * Math.sqrt(3)) / 2;
+const RADIUS = (PITCH / Math.sqrt(3)) * 0.86; // Leaves the gap between two cells.
 const SEA = -1;
 
 /** Room above the map, in map units, for cells that rise in the far north. */
 export const HEADROOM = 18;
 export const VIEW = { width: WIDTH, height: HEIGHT + HEADROOM };
 
-const HILL = 46; // How far around the pointer cells rise.
-const PEAK = 13; // How high the cell under the pointer rises.
-const HOME_LIFT = 1.4; // The Philippines always stands a little higher than the rest.
-const WAVE_SPEED = 300; // Map units a second.
-const LEVELS = 10; // Steps between a resting and a fully lit cell.
-
 /** Where Manila is, in the units the engine takes. */
 export const MANILA = { x: HOME.manila.x, y: HOME.manila.y + HEADROOM };
 
-function centreOf(cell: number) {
-  const row = Math.floor(cell / COLUMNS);
-  const column = cell % COLUMNS;
-  return {
-    x: INSET + PITCH / 2 + column * PITCH + (row % 2 ? PITCH / 2 : 0),
-    y: HEADROOM + INSET + PITCH / 2 + row * ROW_HEIGHT,
-  };
-}
+const HILL = 46; // How far around the pointer cells rise.
+const PEAK = 9; // How high the cell under the pointer rises.
+const WAVE_SPEED = 300; // Map units a second.
+const TALLEST = 16; // The height that a full byte stands for in the textures.
 
-/** The Philippines' own, finer cells, from north to south. */
-function homeCells() {
-  const cells: { x: number; y: number }[] = [];
-  unpackLand(HOME_LAND, HOME.columns * HOME.rows).forEach((place, cell) => {
-    if (place === SEA) return;
-    const row = Math.floor(cell / HOME.columns);
-    cells.push({
-      x: HOME.x + (cell % HOME.columns) * HOME.pitch + (row % 2 ? HOME.pitch / 2 : 0),
-      y: HEADROOM + HOME.y + row * HOME_ROW_HEIGHT,
-    });
-  });
-  return cells;
-}
+// Heights change slowly from cell to cell, so they are worked out on a coarse grid of points and
+// the graphics card reads every cell's height from between them.
+const STEP = 5;
+const FIELD_COLUMNS = Math.ceil(VIEW.width / STEP) + 1;
+const FIELD_ROWS = Math.ceil(VIEW.height / STEP) + 1;
+const POINTS = FIELD_COLUMNS * FIELD_ROWS;
 
-type Colour = [number, number, number];
 type Wave = { x: number; y: number; age: number; reach: number; power: number };
 
 export type Engine = {
-  /** Cell nearest to a point given in map units, looking a little past the coast. */
+  /** The place nearest to a point given in map units, looking a little past the coast, or -1. */
   landNear: (x: number, y: number) => number;
   point: (x: number, y: number) => void;
   leave: () => void;
@@ -56,188 +38,256 @@ export type Engine = {
   destroy: () => void;
 };
 
-function toColour(value: string): Colour {
-  const hex = value.trim().replace("#", "");
-  return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as Colour;
+const country = PLACES.map(([, name]) => name);
+/** 0 for most of the world, 1 for the countries that stay lit, 2 for the Philippines. */
+const kindOf = (place: number) =>
+  place === HOME.place ? 2 : country[place] === "United States" || country[place] === "Australia" ? 1 : 0;
+
+function centreOf(cell: number) {
+  const row = Math.floor(cell / COLUMNS);
+  return {
+    x: MAP.x + (cell % COLUMNS) * PITCH + (row % 2 ? PITCH / 2 : 0),
+    y: HEADROOM + MAP.y + row * ROW_HEIGHT,
+  };
 }
 
-const mix = (a: Colour, b: Colour, t: number): Colour =>
-  a.map((value, at) => Math.round(value + ((b[at] ?? 0) - value) * t)) as Colour;
-const css = (colour: Colour, alpha = 1) => `rgb(${colour.join(" ")} / ${alpha})`;
+function readColours(canvas: HTMLCanvasElement) {
+  const style = getComputedStyle(canvas);
+  const read = (name: string) => {
+    const hex = style.getPropertyValue(name).trim().replace("#", "");
+    return [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+  };
+  return {
+    uGround: read("--jj-bg"),
+    uRest: read("--jj-dot"),
+    uAccent: read("--jj-accent"),
+    uText: read("--jj-text"),
+    uHere: read("--jj-here"),
+  };
+}
+
+// One hexagon a cell: two walls that show when it is raised, then its top. Cells are drawn from
+// back to front, so a raised cell covers the ones behind it.
+const VERTEX = `#version 300 es
+precision highp float;
+in vec2 aCell;
+in float aPlace;
+in float aKind;
+uniform vec2 uView;
+uniform vec2 uManila;
+uniform float uRevealed;
+uniform float uRadius;
+uniform sampler2D uField;
+uniform sampler2D uPlaces;
+uniform vec3 uGround, uRest, uAccent, uText, uHere;
+out vec4 vColour;
+
+const vec2 CORNER[6] = vec2[6](
+  vec2(0.0, -1.0), vec2(0.866, -0.5), vec2(0.866, 0.5), vec2(0.0, 1.0), vec2(-0.866, 0.5), vec2(-0.866, -0.5)
+);
+const int TOP[12] = int[12](0, 1, 5, 1, 2, 5, 2, 4, 5, 2, 3, 4);
+const int WALL[6] = int[6](0, 1, 2, 1, 3, 2);
+
+void main() {
+  vec2 field = textureLod(uField, (aCell / ${STEP.toFixed(1)} + 0.5) / vec2(${FIELD_COLUMNS}.0, ${FIELD_ROWS}.0), 0.0).rg;
+  bool sea = aPlace < 0.0;
+  vec2 own = sea ? vec2(0.0) : texelFetch(uPlaces, ivec2(int(aPlace), 0), 0).rg;
+  // The islands of the Philippines are tiny: tall columns would hide their shape.
+  float lift = (field.r * (aKind > 1.5 ? 0.2 : 1.0) + own.r) * ${TALLEST.toFixed(1)};
+  float shine = clamp(max(field.g, own.g), 0.0, 1.0);
+
+  if (sea) {
+    // The sea is empty until a wave or the pointer passes.
+    vec2 at = aCell + CORNER[TOP[gl_VertexID - 12]] * uRadius * 0.8 - vec2(0.0, lift * 0.35);
+    gl_Position = vec4(at / uView * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, shine < 0.04 ? 0.0 : 1.0);
+    vColour = vec4(uAccent, 1.0) * shine * 0.34;
+    return;
+  }
+
+  float size = uRadius * clamp((uRevealed - distance(aCell, uManila)) / 26.0, 0.0, 1.0);
+  vec3 from = aKind > 1.5 ? uHere : aKind > 0.5 ? mix(uGround, uAccent, 0.78) : uRest;
+  vec3 to = aKind > 1.5 ? mix(uHere, uText, 0.45) : aKind > 0.5 ? mix(uAccent, uText, 0.55) : uAccent;
+  vec3 colour = mix(from, to, shine);
+  vec2 at;
+  if (gl_VertexID < 12) {
+    bool left = gl_VertexID < 6;
+    int corner = WALL[gl_VertexID % 6];
+    // 0 and 1 are the wall's upper corners, 2 and 3 the lower ones.
+    vec2 foot = corner % 2 == 0 ? vec2(left ? -0.866 : 0.866, 0.5) : vec2(0.0, 1.0);
+    at = aCell + foot * size - vec2(0.0, corner < 2 ? lift : 0.0);
+    colour = mix(colour, uGround, left ? 0.42 : 0.64);
+  } else {
+    at = aCell + CORNER[TOP[gl_VertexID - 12]] * size - vec2(0.0, lift);
+  }
+  gl_Position = vec4(at / uView * vec2(2.0, -2.0) + vec2(-1.0, 1.0), 0.0, 1.0);
+  vColour = vec4(colour, 1.0);
+}`;
+
+const FRAGMENT = `#version 300 es
+precision mediump float;
+in vec4 vColour;
+out vec4 colour;
+void main() { colour = vColour; }`;
+
+/** Prepares the graphics card and returns what draws a frame, or null when it cannot. */
+function createPainter(gl: WebGL2RenderingContext, sea: Float32Array, land: Float32Array) {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, FRAGMENT],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+
+  // Each cell is four numbers: x, y, place and kind.
+  const layer = (cells: Float32Array) => {
+    const array = gl.createVertexArray();
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, cells, gl.STATIC_DRAW);
+    for (const [name, size, offset] of [["aCell", 2, 0], ["aPlace", 1, 8], ["aKind", 1, 12]] as const) {
+      const at = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(at);
+      gl.vertexAttribPointer(at, size, gl.FLOAT, false, 16, offset);
+      gl.vertexAttribDivisor(at, 1);
+    }
+    return { array, count: cells.length / 4 };
+  };
+  const seaLayer = layer(sea);
+  const landLayer = layer(land);
+
+  const texture = (unit: number, name: string, width: number, height: number, filter: number) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG8, width, height);
+    for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, filter);
+    for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
+    gl.uniform1i(gl.getUniformLocation(program, name), unit);
+    return (values: Uint8Array) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RG, gl.UNSIGNED_BYTE, values);
+    };
+  };
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const setField = texture(0, "uField", FIELD_COLUMNS, FIELD_ROWS, gl.LINEAR);
+  const setPlaces = texture(1, "uPlaces", PLACES.length, 1, gl.NEAREST);
+
+  gl.uniform2f(gl.getUniformLocation(program, "uView"), VIEW.width, VIEW.height);
+  gl.uniform2f(gl.getUniformLocation(program, "uManila"), MANILA.x, MANILA.y);
+  const radiusAt = gl.getUniformLocation(program, "uRadius");
+  const revealedAt = gl.getUniformLocation(program, "uRevealed");
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+  return {
+    colours(colours: Record<string, number[]>) {
+      for (const [name, value] of Object.entries(colours)) gl.uniform3fv(gl.getUniformLocation(program, name), value);
+    },
+    draw(field: Uint8Array, places: Uint8Array, revealed: number, seaMoves: boolean, radius: number) {
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      setField(field);
+      setPlaces(places);
+      gl.uniform1f(revealedAt, revealed);
+      gl.uniform1f(radiusAt, radius);
+      if (seaMoves) {
+        gl.bindVertexArray(seaLayer.array);
+        gl.drawArraysInstanced(gl.TRIANGLES, 12, 12, seaLayer.count);
+      }
+      gl.bindVertexArray(landLayer.array);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 24, landLayer.count);
+    },
+  };
+}
+
+/** The map at rest, for browsers without WebGL 2. */
+function drawStill(canvas: HTMLCanvasElement, land: Float32Array) {
+  const pen = canvas.getContext("2d");
+  if (!pen) return;
+  const colours = readColours(canvas);
+  const scale = canvas.width / VIEW.width;
+  pen.setTransform(scale, 0, 0, scale, 0, 0);
+  pen.clearRect(0, 0, VIEW.width, VIEW.height);
+  for (let at = 0; at < land.length; at += 4) {
+    const kind = land[at + 3];
+    const colour = kind === 2 ? colours.uHere : kind === 1 ? colours.uAccent : colours.uRest;
+    pen.fillStyle = `rgb(${colour.map((value) => value * 255).join(" ")})`;
+    pen.beginPath();
+    for (let corner = 0; corner < 6; corner++) {
+      const turn = (corner * Math.PI) / 3;
+      pen.lineTo((land[at] ?? 0) + Math.sin(turn) * RADIUS, (land[at + 1] ?? 0) - Math.cos(turn) * RADIUS);
+    }
+    pen.fill();
+  }
+}
 
 /**
- * Draws the world as a honeycomb whose cells can rise. Every cell has a height and a glow that
- * ease towards what the pointer and the waves ask for. Nothing runs while the map is at rest.
+ * Draws the world as an even honeycomb whose cells can rise. Heights and glows ease towards what
+ * the pointer and the waves ask for. Nothing runs while the map is at rest.
  */
-export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void): Engine | null {
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  const pen = context;
-
-  // The world's grid comes first, then the finer cells of the Philippines.
-  const fine = homeCells();
-  const total = CELLS + fine.length;
-  const place = new Int16Array(total).fill(HOME.place);
-  place.set(unpackLand(LAND, CELLS));
-  const country = PLACES.map(([, name]) => name);
-  const always = PLACES.map(([, name]) => name === "United States" || name === "Australia");
-  const xs = new Float32Array(total);
-  const ys = new Float32Array(total);
-  const fromHome = new Float32Array(total);
-  const height = new Float32Array(total);
-  const glow = new Float32Array(total);
+export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void): Engine {
+  const place = unpackLand(LAND, CELLS);
+  const seaCells: number[] = [];
+  const landCells: number[] = [];
   let farthest = 0;
-  for (let cell = 0; cell < total; cell++) {
-    const { x, y } = fine[cell - CELLS] ?? centreOf(cell);
-    xs[cell] = x;
-    ys[cell] = y;
-    fromHome[cell] = Math.hypot(x - MANILA.x, y - MANILA.y);
-    if (place[cell] !== SEA) farthest = Math.max(farthest, fromHome[cell] ?? 0);
-  }
+  place.forEach((index, cell) => {
+    const { x, y } = centreOf(cell);
+    if (index === SEA) seaCells.push(x, y, SEA, 0);
+    else {
+      landCells.push(x, y, index, kindOf(index));
+      farthest = Math.max(farthest, Math.hypot(x - MANILA.x, y - MANILA.y));
+    }
+  });
+  const sea = new Float32Array(seaCells);
+  const land = new Float32Array(landCells);
+
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+  let painter = gl && createPainter(gl, sea, land);
 
   const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let waves: Wave[] = [];
   let pointer: { x: number; y: number } | null = null;
   let hill = { x: 0, y: 0, power: 0 };
   let hovered = SEA;
-  let revealed = lessMotion.matches ? Number.POSITIVE_INFINITY : 0;
+  let revealed = 0;
   let told = false;
+  let seaMoves = false;
+  let radius = RADIUS;
   let frame = 0;
   let last = 0;
   let onScreen = true;
-  let scale = 1;
 
-  let land: { top: string; left: string; right: string }[] = [];
-  let lit: typeof land = [];
-  let seaLine = "";
-  let here: typeof land = [];
-
-  const readColours = () => {
-    const style = getComputedStyle(canvas);
-    const read = (name: string) => toColour(style.getPropertyValue(name));
-    const ground = read("--jj-bg");
-    const rest = read("--jj-dot");
-    const accent = read("--jj-accent");
-    const text = read("--jj-text");
-    const steps = (from: Colour, to: Colour) =>
-      Array.from({ length: LEVELS + 1 }, (_, step) => {
-        const top = mix(from, to, step / LEVELS);
-        return { top: css(top), left: css(mix(top, ground, 0.42)), right: css(mix(top, ground, 0.64)) };
-      });
-    land = steps(rest, accent);
-    lit = steps(mix(ground, accent, 0.78), mix(accent, text, 0.55));
-    seaLine = css(accent);
-    const home = read("--jj-here");
-    here = steps(home, mix(home, text, 0.45));
-  };
-
-  const hexagon = (x: number, y: number, radius: number) => {
-    const half = radius * 0.866;
-    pen.moveTo(x, y - radius);
-    pen.lineTo(x + half, y - radius / 2);
-    pen.lineTo(x + half, y + radius / 2);
-    pen.lineTo(x, y + radius);
-    pen.lineTo(x - half, y + radius / 2);
-    pen.lineTo(x - half, y - radius / 2);
-    pen.closePath();
-  };
-
-  const wall = (x: number, y: number, radius: number, lift: number, side: -1 | 1) => {
-    const edge = x + side * radius * 0.866;
-    pen.moveTo(edge, y + radius / 2 - lift);
-    pen.lineTo(x, y + radius - lift);
-    pen.lineTo(x, y + radius);
-    pen.lineTo(edge, y + radius / 2);
-    pen.closePath();
-  };
-
-  // The gap stays about one pixel, however large the map is drawn, but never eats up the cell.
-  const radiusOf = (pitch: number) =>
-    pitch / Math.sqrt(3) - Math.min(pitch * 0.1, Math.max(pitch * 0.06, 0.55 / scale));
-
-  /** The sea is empty until a wave or the pointer passes: then its cells show as faint outlines. */
-  const drawSea = () => {
-    const radius = radiusOf(PITCH) - 0.3;
-    pen.strokeStyle = seaLine;
-    pen.lineWidth = Math.max(0.5, 0.8 / scale);
-    // Short paths draw much faster than one long one: a new path for every run of equal cells.
-    let level = 0;
-    for (let cell = 0; cell < CELLS; cell++) {
-      const shine = place[cell] === SEA ? (glow[cell] ?? 0) : 0;
-      const now = shine < 0.06 ? 0 : Math.max(1, Math.round(Math.min(1, shine) * LEVELS));
-      if (now !== level || cell % COLUMNS === 0) {
-        if (level) pen.stroke();
-        level = now;
-        if (level) {
-          pen.globalAlpha = (level / LEVELS) * 0.5;
-          pen.beginPath();
-        }
-      }
-      if (level) hexagon(xs[cell] ?? 0, (ys[cell] ?? 0) - (height[cell] ?? 0) * 0.35, radius);
-    }
-    if (level) pen.stroke();
-    pen.globalAlpha = 1;
-  };
-
-  /** One row of land, cells of the same colour together: first the walls, then the tops. */
-  const drawRow = (from: number, to: number, pitch: number) => {
-    const radius = radiusOf(pitch);
-    const groups = new Map<(typeof land)[number], number[]>();
-    for (let cell = from; cell < to; cell++) {
-      const index = place[cell] ?? SEA;
-      if (index === SEA) continue;
-      const appear = Math.min(1, Math.max(0, (revealed - (fromHome[cell] ?? 0)) / 26));
-      if (!appear) continue;
-      const shades = index === HOME.place ? here : always[index] ? lit : land;
-      const colours = shades[Math.round(Math.min(1, glow[cell] ?? 0) * LEVELS)];
-      if (!colours) continue;
-      const list = groups.get(colours) ?? [];
-      list.push(xs[cell] ?? 0, ys[cell] ?? 0, radius * appear, height[cell] ?? 0);
-      groups.set(colours, list);
-    }
-    for (const [colours, list] of groups) {
-      for (const side of [-1, 1] as const) {
-        pen.fillStyle = side < 0 ? colours.left : colours.right;
-        pen.beginPath();
-        for (let at = 0; at < list.length; at += 4) {
-          const lift = list[at + 3] ?? 0;
-          if (lift > 0.25) wall(list[at] ?? 0, list[at + 1] ?? 0, list[at + 2] ?? 0, lift, side);
-        }
-        pen.fill();
-      }
-    }
-    for (const [colours, list] of groups) {
-      pen.fillStyle = colours.top;
-      pen.beginPath();
-      for (let at = 0; at < list.length; at += 4)
-        hexagon(list[at] ?? 0, (list[at + 1] ?? 0) - (list[at + 3] ?? 0), list[at + 2] ?? 0);
-      pen.fill();
-    }
-  };
+  // Height and glow, from 0 to 1, for every point of the coarse grid and for every place.
+  const points = new Float32Array(POINTS * 2);
+  const places = new Float32Array(PLACES.length * 2);
+  const pointBytes = new Uint8Array(points.length);
+  const placeBytes = new Uint8Array(places.length);
 
   const draw = () => {
-    pen.setTransform(scale, 0, 0, scale, 0, 0);
-    pen.clearRect(0, 0, VIEW.width, VIEW.height);
-    drawSea();
-
-    // Rows run from back to front, so a raised cell covers the one behind it.
-    let next = CELLS;
-    for (let row = 0; row < ROWS; row++) {
-      const first = row * COLUMNS;
-      const front = ys[first] ?? 0;
-      while (next < total && (ys[next] ?? 0) < front) {
-        let end = next + 1;
-        while (end < total && ys[end] === ys[next]) end++;
-        drawRow(next, end, HOME.pitch);
-        next = end;
-      }
-      drawRow(first, first + COLUMNS, PITCH);
+    if (!painter) {
+      if (!gl) drawStill(canvas, land);
+      return;
     }
+    points.forEach((value, at) => {
+      pointBytes[at] = Math.min(255, value * 255 + 0.5);
+    });
+    places.forEach((value, at) => {
+      placeBytes[at] = Math.min(255, value * 255 + 0.5);
+    });
+    painter.draw(pointBytes, placeBytes, Math.min(revealed, 1e6), seaMoves, radius);
   };
 
   /** Moves everything on by the given seconds. Returns whether anything is still moving. */
   const step = (seconds: number) => {
-    const still = lessMotion.matches;
+    const still = lessMotion.matches || !painter;
     let busy = false;
 
     if (revealed < farthest + 30) {
@@ -265,48 +315,47 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
 
     const up = still ? 1 : 1 - Math.exp(-seconds * 18);
     const down = still ? 1 : 1 - Math.exp(-seconds * 5);
-    const name = hovered === SEA ? null : country[hovered];
-    for (let cell = 0; cell < total; cell++) {
-      const x = xs[cell] ?? 0;
-      const y = ys[cell] ?? 0;
-      const index = place[cell] ?? SEA;
+    const ease = (values: Float32Array, at: number, target: number) => {
+      const now = values[at] ?? 0;
+      if (now === target) return;
+      const next = now + (target - now) * (target > now ? up : down);
+      const moving = Math.abs(target - next) > 0.004;
+      values[at] = moving ? next : target;
+      if (moving) busy = true;
+    };
+
+    seaMoves = false;
+    for (let point = 0; point < POINTS; point++) {
+      const x = (point % FIELD_COLUMNS) * STEP;
+      const y = Math.floor(point / FIELD_COLUMNS) * STEP;
       let rise = 0;
       let shine = 0;
-
       if (hill.power > 0.01) {
-        const dx = x - hill.x;
-        const dy = y - hill.y;
-        const near = 1 - (dx * dx + dy * dy) / (HILL * HILL);
+        const near = 1 - ((x - hill.x) ** 2 + (y - hill.y) ** 2) / (HILL * HILL);
         if (near > 0) {
           const curve = near * near * hill.power;
           rise = PEAK * curve;
           shine = 0.75 * curve;
         }
       }
-      if (name && index !== SEA && country[index] === name) {
-        rise += 3;
-        shine = Math.max(shine, index === hovered ? 0.95 : 0.5);
-      }
       for (const wave of waves) {
         const front = Math.hypot(x - wave.x, y - wave.y) - wave.age * WAVE_SPEED;
-        if (front > 12 || front < -44) continue;
+        if (front > 14 || front < -44) continue;
         const fade = 1 - (wave.age * WAVE_SPEED) / wave.reach;
-        const crest = Math.exp(-(front * front) / (front > 0 ? 40 : 320)) * fade * wave.power;
-        rise = Math.max(rise, 9 * crest);
+        const crest = Math.exp(-(front * front) / (front > 0 ? 60 : 320)) * fade * wave.power;
+        rise = Math.max(rise, 7 * crest);
         shine = Math.max(shine, crest);
       }
-      if (still) rise = 0;
-      // Its cells are tiny: tall columns would hide the shape of the islands.
-      if (index === HOME.place) rise = HOME_LIFT + rise * 0.12;
+      ease(points, point * 2, still ? 0 : rise / TALLEST);
+      ease(points, point * 2 + 1, shine);
+      if ((points[point * 2 + 1] ?? 0) > 0.03) seaMoves = true;
+    }
 
-      const nowHigh = height[cell] ?? 0;
-      const nowLit = glow[cell] ?? 0;
-      const high = nowHigh + (rise - nowHigh) * (rise > nowHigh ? up : down);
-      const bright = nowLit + (shine - nowLit) * (shine > nowLit ? up : down);
-      const moving = Math.abs(rise - high) > 0.05 || Math.abs(shine - bright) > 0.01;
-      height[cell] = moving ? high : rise;
-      glow[cell] = moving ? bright : shine;
-      if (moving) busy = true;
+    const name = hovered === SEA ? null : country[hovered];
+    for (let index = 0; index < PLACES.length; index++) {
+      const chosen = name !== null && country[index] === name;
+      ease(places, index * 2, chosen && !still ? 2 / TALLEST : 0);
+      ease(places, index * 2 + 1, chosen ? (index === hovered ? 0.95 : 0.5) : 0);
     }
     return busy;
   };
@@ -325,10 +374,15 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
   };
 
   const resizer = new ResizeObserver(() => {
-    const density = Math.min(window.devicePixelRatio || 1, 2.5);
+    // Such small cells need extra dots to look like hexagons, most of all on phones.
+    const pixels = window.devicePixelRatio || 1;
+    const density = Math.max(2, Math.min(pixels * 2, Math.max(pixels, 2000 / Math.max(1, canvas.clientWidth))));
+    // Where a cell is hardly wider than one pixel, gaps would turn into stripes: close them.
+    const cellWidth = (PITCH * canvas.clientWidth * pixels) / VIEW.width;
+    const closed = Math.min(1, Math.max(0, (1.9 - cellWidth) / 0.5));
+    radius = RADIUS * (1 + closed * 0.2);
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * density));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * density));
-    scale = canvas.width / VIEW.width;
     draw();
   });
   const watcher = new IntersectionObserver(([entry]) => {
@@ -340,56 +394,58 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
     }
   });
   const recolour = () => {
-    readColours();
+    painter?.colours(readColours(canvas));
     draw();
   };
   const themes = new MutationObserver(recolour);
   const device = window.matchMedia("(prefers-color-scheme: light)");
+  const lost = (event: Event) => {
+    event.preventDefault();
+    painter = null;
+  };
+  const restored = () => {
+    painter = gl && createPainter(gl, sea, land);
+    recolour();
+  };
 
-  readColours();
+  recolour();
   resizer.observe(canvas);
   watcher.observe(canvas);
   themes.observe(document.documentElement, { attributeFilter: ["data-theme"] });
   device.addEventListener("change", recolour);
   document.addEventListener("visibilitychange", wake);
+  canvas.addEventListener("webglcontextlost", lost);
+  canvas.addEventListener("webglcontextrestored", restored);
   if (!lessMotion.matches) waves.push({ ...MANILA, age: 0, reach: 620, power: 1 });
   wake();
 
   const landNear = (x: number, y: number) => {
-    const row = Math.round((y - HEADROOM - INSET - PITCH / 2) / ROW_HEIGHT);
+    const row = Math.round((y - HEADROOM - MAP.y) / ROW_HEIGHT);
+    const around = 4;
     let best = SEA;
-    let nearest = PITCH * 1.7;
-    for (let r = Math.max(0, row - 2); r <= Math.min(ROWS - 1, row + 2); r++) {
-      const column = Math.round((x - INSET - PITCH / 2 - (r % 2 ? PITCH / 2 : 0)) / PITCH);
-      for (let c = Math.max(0, column - 2); c <= Math.min(COLUMNS - 1, column + 2); c++) {
+    let nearest = 7;
+    for (let r = Math.max(0, row - around); r <= Math.min(ROWS - 1, row + around); r++) {
+      const column = Math.round((x - MAP.x) / PITCH);
+      for (let c = Math.max(0, column - around); c <= Math.min(COLUMNS - 1, column + around); c++) {
         const cell = r * COLUMNS + c;
-        const distance = Math.hypot((xs[cell] ?? 0) - x, (ys[cell] ?? 0) - y);
-        if (place[cell] !== SEA && distance < nearest) {
+        if (place[cell] === SEA) continue;
+        const centre = centreOf(cell);
+        const distance = Math.hypot(centre.x - x, centre.y - y);
+        if (distance < nearest) {
           nearest = distance;
-          best = cell;
+          best = place[cell] ?? SEA;
         }
-      }
-    }
-    for (let cell = CELLS; cell < total; cell++) {
-      const distance = Math.hypot((xs[cell] ?? 0) - x, (ys[cell] ?? 0) - y);
-      if (distance < nearest) {
-        nearest = distance;
-        best = cell;
       }
     }
     return best;
   };
 
   return {
-    landNear: (x, y) => {
-      const cell = landNear(x, y);
-      return cell === SEA ? SEA : (place[cell] ?? SEA);
-    },
+    landNear,
     point: (x, y) => {
       if (!pointer && hill.power < 0.02) hill = { x, y, power: hill.power };
       pointer = { x, y };
-      const cell = landNear(x, y);
-      hovered = cell === SEA ? SEA : (place[cell] ?? SEA);
+      hovered = landNear(x, y);
       wake();
     },
     leave: () => {
@@ -409,6 +465,8 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
       themes.disconnect();
       device.removeEventListener("change", recolour);
       document.removeEventListener("visibilitychange", wake);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restored);
     },
   };
 }

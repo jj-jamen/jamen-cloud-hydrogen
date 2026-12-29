@@ -95,7 +95,7 @@ export function HoneycombMap() {
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (!move) return;
     event.preventDefault();
-    const pace = world.MAP.pitch * 2;
+    const pace = 9;
     keysRef.current = {
       x: Math.min(world.VIEW.width, Math.max(0, start.x + (move[0] ?? 0) * pace)),
       y: Math.min(world.VIEW.height, Math.max(0, start.y + (move[1] ?? 0) * pace)),
