@@ -4,10 +4,10 @@ import { useState } from "react";
 
 import { CodeShowcase } from "~/components/home/CodeShowcase";
 import { CopyEmail } from "~/components/home/CopyEmail";
-import { DotMap } from "~/components/home/DotMap";
 import { HeroShader } from "~/components/home/HeroShader";
 import { HomeFooter, type HomePost } from "~/components/home/HomeFooter";
 import { HomeHeader } from "~/components/home/HomeHeader";
+import { HoneycombMap } from "~/components/home/HoneycombMap";
 import { ThemeToggle } from "~/components/home/ThemeToggle";
 import { WorkGrid } from "~/components/home/WorkGrid";
 import { BLOG_HANDLE, EMAIL, FEATURES, LINKEDIN, SERVICES_URL } from "~/content/home";
@@ -144,7 +144,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <h2 id="jj-place-title" className="jj-title-l">
               Based in Manila, working remotely
             </h2>
-            <DotMap />
+            <HoneycombMap />
             <p>
               I overlap with Australian business hours and US evenings, and I reply within one business day.
             </p>

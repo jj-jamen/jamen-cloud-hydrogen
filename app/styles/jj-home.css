@@ -742,70 +742,74 @@ body:has(.jj-home) {
 
 /* ---------- Manila ---------- */
 
-.jj-map {
+/* The map runs past the text column to both edges of the section. */
+.jj-section > .jj-map {
+  position: relative;
+  max-width: none;
+  margin: 14px calc(var(--jj-side) * -1) 28px;
+}
+
+.jj-map__canvas {
+  display: block;
   width: 100%;
-  height: auto;
-  margin-block: 40px 28px;
-  overflow: visible;
+  aspect-ratio: 720 / 368;
+  cursor: crosshair;
+  touch-action: pan-y;
 }
 
-.jj-map path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-width: 4.4;
-}
-
-.jj-map__land {
-  stroke: var(--jj-dot);
-}
-
-.jj-map__lit,
-.jj-map__ripple {
-  stroke: var(--jj-accent);
-}
-
-.jj-map__lit {
-  opacity: 0.8;
+.jj-map__canvas:focus-visible {
+  outline-offset: -4px;
 }
 
 .jj-map__home,
-.jj-map__halo {
-  fill: var(--jj-text);
+.jj-map__tip {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
-.jj-map__halo {
-  opacity: 0.22;
+.jj-place .jj-map__home {
+  margin: -14px 0 0 6px;
+  color: var(--jj-text);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  text-wrap: nowrap;
 }
 
-.jj-map__ripple {
-  fill: none;
-  stroke-width: 30;
-  vector-effect: non-scaling-stroke;
+/* On phones there is only room for the name: the time shows on a tap. */
+.jj-map__home span {
+  display: none;
+  color: var(--jj-muted);
+  font: 400 11px/14px var(--jj-mono);
+}
+
+.jj-map__tip {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 9px;
+  border: 1px solid var(--jj-line);
+  background: var(--jj-panel);
+  box-shadow: 0 8px 24px rgb(4 10 20 / 0.28);
+  font-size: 14px;
+  line-height: 18px;
   opacity: 0;
-  transform-box: fill-box;
-  transform-origin: center;
+  transform: translate(-50%, calc(-100% - 44px));
+  transition: opacity 0.15s;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .jj-map[data-seen] .jj-map__ripple {
-    animation: jj-ripple 2.4s cubic-bezier(0.2, 0.5, 0.5, 1) 2;
-  }
+.jj-map__tip[data-below] {
+  transform: translate(-50%, 40px);
 }
 
-@keyframes jj-ripple {
-  0% {
-    opacity: 1;
-    transform: scale(0.05);
-  }
+.jj-map__tip[data-on] {
+  opacity: 1;
+}
 
-  70% {
-    opacity: 0.8;
-  }
-
-  100% {
-    opacity: 0;
-    transform: scale(4.6);
-  }
+.jj-map__tip span {
+  color: var(--jj-muted);
+  font: 400 12px/16px var(--jj-mono);
 }
 
 .jj-place p {
@@ -874,6 +878,15 @@ body:has(.jj-home) {
 /* ---------- Wider ---------- */
 
 @media (min-width: 640px) {
+  .jj-place .jj-map__home {
+    margin: -20px 0 0 12px;
+    font-size: 13px;
+  }
+
+  .jj-map__home span {
+    display: block;
+  }
+
   .jj-home {
     --jj-side: 32px;
   }
