@@ -376,12 +376,6 @@ body:has(.jj-home) {
   }
 }
 
-.jj-hero__pause {
-  position: absolute;
-  right: calc(var(--jj-side) - 14px);
-  bottom: 12px;
-}
-
 .jj-copy {
   position: relative;
   margin-top: 22px;
@@ -1132,13 +1126,6 @@ body:has(.jj-home) {
     font-size: clamp(48px, 4.45vw, 72px);
   }
 
-  .jj-hero__pause {
-    right: auto;
-    bottom: 20px;
-    left: 42px;
-    color: #eaf4fb;
-  }
-
   .jj-section > *,
   .jj-footer__columns {
     max-width: 746px;
@@ -1180,10 +1167,6 @@ body:has(.jj-home) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jj-hero__pause {
-    display: none;
-  }
-
   .jj-home *,
   .jj-home *::before {
     animation: none !important;

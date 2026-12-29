@@ -145,18 +145,11 @@ function compile(gl: WebGLRenderingContext, type: number, source: string) {
 /**
  * The moving colour behind the heading. It is decoration: until it starts, and in browsers
  * without WebGL, the CSS gradient on the parent shows instead. It draws one still frame for
- * people who ask for less motion, and stops while off screen or `paused`. The parent's pointer
+ * people who ask for less motion, and stops while off screen. The parent's pointer
  * raises cells, and a click on the colour sends a wave through them.
  */
-export function HeroShader({ paused }: { paused: boolean }) {
+export function HeroShader() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pausedRef = useRef(paused);
-  const wakeRef = useRef<() => void>(() => {});
-
-  useEffect(() => {
-    pausedRef.current = paused;
-    wakeRef.current();
-  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -211,7 +204,7 @@ export function HeroShader({ paused }: { paused: boolean }) {
       gl.uniform3fv(wavesAt, list);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    const drifting = () => !pausedRef.current && !lessMotion.matches;
+    const drifting = () => !lessMotion.matches;
     const following = () =>
       target
         ? pointer.power < 0.995 || Math.hypot(target.x - pointer.x, target.y - pointer.y) > 0.3
@@ -248,7 +241,6 @@ export function HeroShader({ paused }: { paused: boolean }) {
         frame = requestAnimationFrame(tick);
       }
     };
-    wakeRef.current = wake;
 
     const resizer = new ResizeObserver(() => {
       density = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -304,7 +296,6 @@ export function HeroShader({ paused }: { paused: boolean }) {
       area.removeEventListener("click", press);
       document.removeEventListener("visibilitychange", wake);
       lessMotion.removeEventListener("change", wake);
-      wakeRef.current = () => {};
     };
   }, []);
 

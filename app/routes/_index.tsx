@@ -1,6 +1,5 @@
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { gql, withStorefrontRateLimit } from "@shopify/hydrogen";
-import { useState } from "react";
 
 import { CodeShowcase } from "~/components/home/CodeShowcase";
 import { CopyEmail } from "~/components/home/CopyEmail";
@@ -82,29 +81,16 @@ export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderAr
 });
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const [paused, setPaused] = useState(false);
-
   return (
     <div className="jj-home">
       <HomeHeader />
       <main id="main-content" tabIndex={-1}>
         <section className="jj-hero" aria-labelledby="jj-heading">
-          <HeroShader paused={paused} />
+          <HeroShader />
           <div className="jj-hero__body">
             <HeroTitle id="jj-heading" lines={HEADLINE} />
             <CopyEmail />
           </div>
-          <button
-            type="button"
-            className="jj-icon-button jj-hero__pause"
-            aria-pressed={paused}
-            onClick={() => setPaused(!paused)}
-          >
-            <span className="jj-hidden">Pause the background</span>
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
-              <path d={paused ? "M4 2.5v11L13 8z" : "M4 3h3v10H4zM9 3h3v10H9z"} />
-            </svg>
-          </button>
         </section>
 
         <div className="jj-content">
@@ -163,7 +149,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </section>
 
           <section className="jj-again" aria-labelledby="jj-again-title">
-            <HeroShader paused={paused} />
+            <HeroShader />
             <div>
               <h2 id="jj-again-title">Start a project</h2>
               <p>Need it built? Need it fixed? Let’s talk.</p>
