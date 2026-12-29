@@ -4,12 +4,14 @@ const REST = 500;
 const HEAVIEST = 820;
 const REACH = 170; // CSS pixels around the pointer.
 
+type HeroTitleProps = { id: string; lines: string[]; as?: "h1" | "p" };
+
 /**
  * The headline, letter by letter: the letters gain their weight one after the other when the page
  * opens, and those near the pointer grow heavier. Screen readers get the plain text.
  */
-export function HeroTitle({ id, lines }: { id: string; lines: string[] }) {
-  const ref = useRef<HTMLHeadingElement>(null);
+export function HeroTitle({ id, lines, as: Tag = "h1" }: HeroTitleProps) {
+  const ref = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
 
   useEffect(() => {
     const title = ref.current;
@@ -84,7 +86,8 @@ export function HeroTitle({ id, lines }: { id: string; lines: string[] }) {
 
   let count = 0;
   return (
-    <h1 id={id} ref={ref} aria-label={lines.join(" ")}>
+    <Tag id={id} ref={ref} className="jj-hero__title">
+      <span className="jj-hidden">{lines.join(" ")}</span>
       {lines.map((line) => (
         <span key={line} className="jj-hero__line" aria-hidden="true">
           {Array.from(line, (letter, at) => (
@@ -94,6 +97,6 @@ export function HeroTitle({ id, lines }: { id: string; lines: string[] }) {
           ))}{" "}
         </span>
       ))}
-    </h1>
+    </Tag>
   );
 }

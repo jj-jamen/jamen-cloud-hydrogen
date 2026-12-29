@@ -9,7 +9,6 @@ import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { WorkGrid } from "~/components/home/WorkGrid";
 import { EMAIL, FEATURES, LINKEDIN, SERVICES_URL } from "~/content/home";
 import { loadFooterPosts } from "~/lib/footer-posts";
-import { storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/_index";
 
@@ -44,7 +43,7 @@ export const meta: Route.MetaFunction = () => [
 ];
 
 export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => ({
-  posts: await loadFooterPosts(context.get(storefrontClientContext)),
+  posts: await loadFooterPosts(context),
 }));
 
 export default function Home({ loaderData }: Route.ComponentProps) {

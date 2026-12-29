@@ -8,7 +8,6 @@ import { ProjectList } from "~/components/projects/ProjectList";
 import { EMAIL, SERVICES_URL } from "~/content/home";
 import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { loadFooterPosts } from "~/lib/footer-posts";
-import { storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/pages.projects";
 
@@ -32,7 +31,7 @@ export const meta: Route.MetaFunction = () => [
 ];
 
 export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => ({
-  posts: await loadFooterPosts(context.get(storefrontClientContext)),
+  posts: await loadFooterPosts(context),
 }));
 
 export default function Projects({ loaderData }: Route.ComponentProps) {

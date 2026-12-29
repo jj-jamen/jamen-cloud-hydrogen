@@ -358,7 +358,7 @@ body:has(.jj-home) {
   opacity: 1;
 }
 
-.jj-hero h1 {
+.jj-hero__title {
   font-size: min(40px, 10.4vw);
   font-weight: 500;
   line-height: 0.95;
@@ -982,6 +982,258 @@ body:has(.jj-home) {
   margin-top: 22px;
 }
 
+/* ---------- Blog ---------- */
+
+.jj-hero__action {
+  margin-top: 20px;
+}
+
+.jj-hero__body:has(.jj-hero__action) {
+  margin-bottom: 20px;
+}
+
+.jj-now__line,
+.jj-now__name {
+  display: none;
+}
+
+.jj-post {
+  padding: 40px var(--jj-side) 64px;
+}
+
+.jj-post + .jj-post {
+  border-top: 1px solid var(--jj-line);
+}
+
+.jj-post__title {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 38px;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+
+.jj-post__about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin-top: 14px;
+  color: var(--jj-muted);
+  font-size: 14px;
+}
+
+.jj-post__picture {
+  width: 100%;
+  height: auto;
+  margin-top: 26px;
+}
+
+.jj-prose {
+  max-width: 40em;
+  margin-top: 30px;
+  font-size: 17px;
+  line-height: 1.68;
+  overflow-wrap: break-word;
+}
+
+.jj-prose > * + * {
+  margin-top: 1.15em;
+}
+
+.jj-prose :is(h2, h3, h4) {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.jj-prose h2 {
+  margin-top: 1.9em;
+  font-size: 25px;
+}
+
+.jj-prose :is(h3, h4) {
+  margin-top: 1.7em;
+  font-size: 20px;
+}
+
+.jj-prose :is(h2, h3, h4) + * {
+  margin-top: 0.7em;
+}
+
+.jj-prose :is(ul, ol) {
+  padding-left: 1.3em;
+}
+
+.jj-prose ul {
+  list-style: disc;
+}
+
+.jj-prose ol {
+  list-style: decimal;
+}
+
+.jj-prose li + li {
+  margin-top: 0.45em;
+}
+
+.jj-prose li::marker {
+  color: var(--jj-muted);
+}
+
+.jj-prose strong {
+  font-weight: 650;
+}
+
+.jj-prose a {
+  text-decoration: underline;
+  text-decoration-color: var(--jj-accent);
+  text-underline-offset: 3px;
+}
+
+.jj-prose a:hover {
+  color: var(--jj-accent);
+}
+
+.jj-prose hr {
+  margin-block: 2em;
+  border: 0;
+  border-top: 1px solid var(--jj-line);
+}
+
+/* Articles end with a line, and so does the page after each of them. */
+.jj-prose hr:last-child {
+  display: none;
+}
+
+.jj-prose code {
+  font-family: var(--jj-mono);
+  font-size: 0.88em;
+  letter-spacing: 0;
+}
+
+.jj-prose :not(pre) > code {
+  padding: 0.12em 0.35em;
+  background: var(--jj-tabs);
+}
+
+.jj-prose pre {
+  padding: 16px 18px;
+  overflow-x: auto;
+  border: 1px solid var(--jj-line);
+  background: var(--jj-panel);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.jj-prose img {
+  width: 100%;
+  height: auto;
+}
+
+.jj-prose figcaption {
+  margin-top: 10px;
+  color: var(--jj-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* The page behind the list stays where it is. */
+html:has(.jj-posts:popover-open) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.jj-posts {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0 var(--jj-side) 32px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: var(--jj-panel);
+  color: var(--jj-text);
+}
+
+.jj-posts:popover-open {
+  animation: jj-wipe 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.jj-posts__head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+  background: var(--jj-panel);
+}
+
+.jj-posts label {
+  grid-column: 1 / -1;
+}
+
+.jj-posts label span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--jj-muted);
+  font-size: 14px;
+}
+
+.jj-posts input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--jj-muted);
+  background: var(--jj-bg);
+  color: inherit;
+  font: inherit;
+}
+
+.jj-posts input::placeholder {
+  color: var(--jj-muted);
+  opacity: 1;
+}
+
+.jj-posts li a {
+  display: block;
+  padding: 14px 0;
+  border-top: 1px solid var(--jj-line);
+  line-height: 22px;
+}
+
+.jj-posts li a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.jj-posts li a[aria-current] {
+  color: var(--jj-accent);
+}
+
+.jj-posts time {
+  display: block;
+  margin-top: 2px;
+  color: var(--jj-muted);
+  font-size: 14px;
+}
+
+.jj-posts__none:not(:empty) {
+  padding: 14px 0 28px;
+}
+
+.jj-posts__foot {
+  padding-top: 20px;
+  border-top: 1px solid var(--jj-line);
+}
+
 /* ---------- Case studies ---------- */
 
 .jj-hero__tagline {
@@ -1465,7 +1717,7 @@ html:has(.jj-viewer[open]) {
     min-height: 378px;
   }
 
-  .jj-hero h1 {
+  .jj-hero__title {
     font-size: 64px;
   }
 
@@ -1560,7 +1812,7 @@ html:has(.jj-viewer[open]) {
     padding: 64px 56px 0;
   }
 
-  .jj-hero h1 {
+  .jj-hero__title {
     font-size: clamp(48px, 4.45vw, 72px);
   }
 
@@ -1586,7 +1838,62 @@ html:has(.jj-viewer[open]) {
   .jj-stage {
     position: relative;
     display: block;
-    aspect-ratio: 16 / 10;
+  }
+
+  .jj-hero__body > .jj-now {
+    --jj-room: 420px;
+    width: min(100%, calc((100dvh - var(--jj-room)) * 16 / 9));
+    cursor: auto;
+  }
+
+  .jj-now__line {
+    display: block;
+    height: 3px;
+    background: #28303d;
+  }
+
+  .jj-now__line span {
+    display: block;
+    height: 100%;
+    background: #6fc9f0;
+    scale: 0 1;
+    transform-origin: left;
+  }
+
+  /* Always room for two lines, so that the button below keeps its place. */
+  .jj-now__name {
+    display: grid;
+    align-content: center;
+    min-height: 64px;
+    padding: 11px 14px 13px;
+    background: #121924;
+    color: #f1f6fb;
+    font-size: 15px;
+    line-height: 20px;
+    text-wrap: balance;
+    animation: jj-wipe 0.45s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+
+  /* The picture is on the colour. */
+  .jj-post__picture {
+    display: none;
+  }
+
+  .jj-post {
+    padding-block: 56px 88px;
+  }
+
+  .jj-post:first-child {
+    padding-top: 28px;
+  }
+
+  .jj-post__title {
+    font-size: 38px;
+    line-height: 44px;
+  }
+
+  .jj-posts {
+    width: 50%;
   }
 
   .jj-stage img {
@@ -1752,6 +2059,31 @@ html:has(.jj-viewer[open]) {
 @media (min-width: 1080px) and (max-height: 520px) {
   .jj-stage__open {
     display: none;
+  }
+
+  .jj-post__picture {
+    display: block;
+  }
+}
+
+/* The menu shares a narrow half with the logo. */
+@media (min-width: 1080px) and (max-width: 1239px) {
+  .jj-header {
+    padding-inline: 56px 50px;
+  }
+
+  .jj-header__nav ul {
+    gap: 0;
+  }
+
+  .jj-header__nav a {
+    padding-inline: 6px;
+    font-size: 13px;
+    background-position-x: 6px;
+  }
+
+  .jj-header__nav a:is(:hover, [aria-current="page"]) {
+    background-size: calc(100% - 12px) 1px;
   }
 }
 

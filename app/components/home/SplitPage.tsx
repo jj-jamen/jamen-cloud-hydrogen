@@ -20,11 +20,15 @@ export const splitPageLinks: LinkDescriptor[] = [
 
 type SplitPageProps = {
   headline: string[];
+  /** Not a heading where the content has the page's own one. */
+  headlineAs?: "h1" | "p";
   /** Under the headline, on the colour. */
   hero?: ReactNode;
   /** The page this one belongs to. */
   parent?: { label: string; href: string };
   posts: readonly FooterPost[];
+  /** Off while the content is still growing. */
+  footer?: boolean;
   children: ReactNode;
 };
 
@@ -32,7 +36,15 @@ type SplitPageProps = {
  * The frame of every portfolio page: its header, the moving colour with the headline, the content
  * and the footer. On wide screens the colour stays on the left while the content scrolls.
  */
-export function SplitPage({ headline, hero, parent, posts, children }: SplitPageProps) {
+export function SplitPage({
+  headline,
+  headlineAs,
+  hero,
+  parent,
+  posts,
+  footer = true,
+  children,
+}: SplitPageProps) {
   return (
     <div className="jj-home">
       <HomeHeader />
@@ -40,7 +52,7 @@ export function SplitPage({ headline, hero, parent, posts, children }: SplitPage
         <section className="jj-hero" aria-labelledby="jj-heading">
           <HeroShader />
           <div className="jj-hero__body">
-            <HeroTitle id="jj-heading" lines={headline} />
+            <HeroTitle id="jj-heading" lines={headline} as={headlineAs} />
             {hero}
           </div>
         </section>
@@ -57,7 +69,7 @@ export function SplitPage({ headline, hero, parent, posts, children }: SplitPage
             <ThemeToggle />
           </div>
           {children}
-          <HomeFooter posts={posts} />
+          {footer ? <HomeFooter posts={posts} /> : null}
         </div>
       </main>
     </div>

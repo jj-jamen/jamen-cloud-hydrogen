@@ -5,7 +5,6 @@ import { CaseStudyPage } from "~/components/projects/CaseStudyPage";
 import { CASE_STUDIES } from "~/content/case-studies";
 import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { loadFooterPosts } from "~/lib/footer-posts";
-import { storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/pages.$handle";
 
@@ -34,7 +33,7 @@ export const loader = withStorefrontRateLimit(async ({ context, params }: Route.
   const project = PROJECTS.find((each) => caseStudyPath(each) === `/pages/${params.handle}`);
   const study = project && CASE_STUDIES[project.id];
   if (!study) throw new Response("Not Found", { status: 404 });
-  return { id: project.id, project, study, posts: await loadFooterPosts(context.get(storefrontClientContext)) };
+  return { id: project.id, project, study, posts: await loadFooterPosts(context) };
 });
 
 export default function CaseStudyRoute({ loaderData }: Route.ComponentProps) {

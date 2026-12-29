@@ -8,6 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import type { SitemapType } from "@shopify/hydrogen/storefront-api-types";
 
+import { articlePath, BLOG_PATH } from "../content/home";
 import { caseStudyPath, PROJECTS } from "../content/projects";
 import { routeTemplates } from "./route-templates";
 
@@ -36,6 +37,11 @@ const SITEMAP_TYPES = {
       getStandardRoute(routeTemplates, "collection", { collectionHandle: handle }, options),
     lastmod: true,
   },
+  articles: {
+    type: "ARTICLE",
+    path: (handle, { pathPrefix }) => `${pathPrefix}${articlePath(handle)}`,
+    lastmod: true,
+  },
 } satisfies Record<string, SitemapResource>;
 
 // The child sitemap for the template's own pages that no Storefront API resource stands for: the
@@ -47,6 +53,7 @@ const staticPaths = ({ pathPrefix }: StandardRouteOptions) => [
   pathPrefix || "/",
   getStandardRoute(routeTemplates, "collectionList", {}, { pathPrefix }),
   `${pathPrefix}/pages/projects`,
+  `${pathPrefix}${BLOG_PATH}`,
   ...PROJECTS.map((project) => `${pathPrefix}${caseStudyPath(project)}`),
 ];
 

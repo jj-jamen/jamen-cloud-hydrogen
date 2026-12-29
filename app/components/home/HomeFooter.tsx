@@ -1,4 +1,6 @@
-import { BLOG_URL, EMAIL, GITHUB, LINKEDIN, NAV } from "~/content/home";
+import { Link } from "react-router";
+
+import { articlePath, BLOG_PATH, EMAIL, GITHUB, LINKEDIN, NAV } from "~/content/home";
 import type { FooterPost } from "~/lib/footer-posts";
 
 import { SiteLink } from "./SiteLink";
@@ -11,12 +13,12 @@ export function HomeFooter({ posts }: { posts: readonly FooterPost[] }) {
           <h2 id="jj-footer-blog">From the blog</h2>
           <ul role="list">
             {posts.map((post) => (
-              <li key={post.id}>
-                <a href={`${BLOG_URL}/${post.handle}`}>{post.title}</a>
+              <li key={post.handle}>
+                <Link to={articlePath(post.handle)}>{post.title}</Link>
               </li>
             ))}
             <li>
-              <a href={BLOG_URL}>All posts</a>
+              <Link to={BLOG_PATH}>All posts</Link>
             </li>
           </ul>
         </nav>

@@ -4,12 +4,13 @@ import { playHexagons } from "~/lib/hexagon-play";
 import { type StorePicture, storePicture } from "~/lib/store-picture";
 
 const WIDTHS = [480, 720, 1080, 1600];
-const SHAPE = 1.6; // Of the stage, as in the CSS.
 const PATIENCE = 2000; // Milliseconds to wait for a slow picture.
 
 type HexagonStageProps = {
   pictures: readonly StorePicture[];
   current: number;
+  /** The stage's width divided by its height. */
+  shape?: number;
   /** Called when a picture starts to appear. */
   onShow?: (at: number) => void;
 };
@@ -30,7 +31,7 @@ function useAlive(): RefObject<boolean> {
  * from the side the reader comes from. It repeats what the page shows, so the parent hides it from
  * screen readers and the keyboard.
  */
-export function HexagonStage({ pictures, current, onShow }: HexagonStageProps) {
+export function HexagonStage({ pictures, current, shape = 1.6, onShow }: HexagonStageProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const alive = useAlive();
   // React draws the first state. From then on the effect below moves the pictures.
@@ -89,17 +90,17 @@ export function HexagonStage({ pictures, current, onShow }: HexagonStageProps) {
   }, []);
 
   return (
-    <span ref={ref} className="jj-stage">
+    <span ref={ref} className="jj-stage" style={{ aspectRatio: shape }}>
       {pictures.map((picture, at) => {
         const { src, srcSet, ...rest } = storePicture(picture, "(min-width: 1080px) 45vw, 1px", WIDTHS);
-        const shape = picture.width / picture.height / SHAPE;
+        const fit = picture.width / picture.height / shape;
         return (
           <img
             key={at}
             {...rest}
             {...(reached.has(at) ? { src, srcSet } : {})}
             data-place={at === first ? "shown" : ""}
-            data-whole={shape < 0.92 || shape > 1.08 || undefined}
+            data-whole={fit < 0.92 || fit > 1.08 || undefined}
           />
         );
       })}

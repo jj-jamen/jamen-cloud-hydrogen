@@ -52,7 +52,7 @@ export function HomeHeader() {
   const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const headline = document.querySelector(".jj-hero h1");
+    const headline = document.querySelector(".jj-hero__title");
     if (!headline) return;
     const watcher = new IntersectionObserver(([entry]) => setSolid((entry?.intersectionRatio ?? 1) < 0.99), {
       // Only the top edge counts: a headline cut off by the bottom of a short screen does not.

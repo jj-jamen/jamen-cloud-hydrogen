@@ -2,14 +2,20 @@
 
 // Pages that are not built in Hydrogen yet open on the live Liquid site. When a page exists
 // here, change its link to a plain path.
-const LIVE_SITE = "https://jamen.cloud";
+export const LIVE_SITE = "https://jamen.cloud";
 
 export const EMAIL = "connect@jamen.cloud";
 export const LINKEDIN = "https://linkedin.com/in/jjjamen";
 export const GITHUB = "https://github.com/jj-jamen";
 
 export const BLOG_HANDLE = "tldr";
-export const BLOG_URL = `${LIVE_SITE}/blogs/${BLOG_HANDLE}`;
+// The route files `blogs.tldr…` carry this name too.
+export const BLOG_PATH = `/blogs/${BLOG_HANDLE}`;
+export const articlePath = (handle: string) => `${BLOG_PATH}/${handle}`;
+export const BLOG_TITLE = "TL;DR | Shopify Dev Notes by JJ Jamen";
+export const BLOG_TAGLINE = "Dev notes by JJ Jamen";
+export const BLOG_DESCRIPTION =
+  "Build smarter Shopify stores with agentic commerce, AI automation, custom Liquid themes, Shopify apps, Checkout Extensibility and Shopify Plus.";
 
 export type NavLink = { label: string; href: string; external?: boolean };
 
@@ -17,6 +23,7 @@ export const NAV: readonly NavLink[] = [
   { label: "Projects", href: "/pages/projects" },
   { label: "About", href: `${LIVE_SITE}/pages/about-john-jeffrey-jamen` },
   { label: "Services", href: `${LIVE_SITE}/pages/services` },
+  { label: "Blog", href: BLOG_PATH },
   { label: "GitHub", href: GITHUB, external: true },
 ];
 

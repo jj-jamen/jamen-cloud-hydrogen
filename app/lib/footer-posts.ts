@@ -1,32 +1,21 @@
-import { gql, type StorefrontClient } from "@shopify/hydrogen";
+import type { RouterContextProvider } from "react-router";
 
-import { BLOG_HANDLE } from "~/content/home";
+import { loadPosts, type Post } from "./blog";
 
-const POSTS_QUERY = gql(`
-  query FooterPosts($blog: String!, $country: CountryCode, $language: LanguageCode)
-  @inContext(country: $country, language: $language) {
-    blog(handle: $blog) {
-      articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
-        nodes {
-          id
-          title
-          handle
-        }
-      }
-    }
-  }
-`);
+const SHOWN = 3;
 
-export type FooterPost = { id: string; title: string; handle: string };
+export type FooterPost = Pick<Post, "handle" | "title">;
+
+export const newestPosts = (posts: readonly Post[]): FooterPost[] =>
+  posts.slice(0, SHOWN).map(({ handle, title }) => ({ handle, title }));
 
 /**
- * The newest blog posts. They are a small extra in the footer: if the store can't answer, or has no
- * such blog (the demo shop used in local development), the page still loads and links to the blog.
+ * The newest blog posts. They are a small extra in the footer: if the store can't answer, the page
+ * still loads and links to the blog.
  */
-export async function loadFooterPosts(storefront: StorefrontClient): Promise<FooterPost[]> {
+export async function loadFooterPosts(context: Readonly<RouterContextProvider>): Promise<FooterPost[]> {
   try {
-    const { data } = await storefront.graphql(POSTS_QUERY, { variables: { blog: BLOG_HANDLE } });
-    return data?.blog?.articles.nodes ?? [];
+    return newestPosts(await loadPosts(context));
   } catch (error) {
     console.error("Footer posts query failed", error);
     return [];
