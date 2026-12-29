@@ -3,6 +3,7 @@ import { withStorefrontRateLimit } from "@shopify/hydrogen";
 import { splitPageLinks } from "~/components/home/SplitPage";
 import { CaseStudyPage } from "~/components/projects/CaseStudyPage";
 import { CASE_STUDIES } from "~/content/case-studies";
+import { LIVE_SITE } from "~/content/home";
 import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { loadFooterPosts } from "~/lib/footer-posts";
 
@@ -24,6 +25,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => {
     { property: "og:description", content: study.summary },
     { property: "og:type", content: "article" },
     { property: "og:image", content: `${project.image.url}&width=1200` },
+    { tagName: "link", rel: "canonical", href: `${LIVE_SITE}${caseStudyPath(project)}` },
   ];
 };
 

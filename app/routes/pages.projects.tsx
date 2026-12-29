@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { HexagonStage } from "~/components/projects/HexagonStage";
 import { ProjectList } from "~/components/projects/ProjectList";
-import { EMAIL, SERVICES_PATH } from "~/content/home";
+import { EMAIL, LIVE_SITE, SERVICES_PATH } from "~/content/home";
 import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { loadFooterPosts } from "~/lib/footer-posts";
 
@@ -28,6 +28,7 @@ export const meta: Route.MetaFunction = () => [
   { property: "og:title", content: TITLE },
   { property: "og:description", content: DESCRIPTION },
   { property: "og:type", content: "website" },
+  { tagName: "link", rel: "canonical", href: `${LIVE_SITE}/pages/projects` },
 ];
 
 export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => ({

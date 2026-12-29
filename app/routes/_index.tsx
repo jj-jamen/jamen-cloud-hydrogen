@@ -7,7 +7,7 @@ import { HeroShader } from "~/components/home/HeroShader";
 import { HoneycombMap } from "~/components/home/HoneycombMap";
 import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { WorkGrid } from "~/components/home/WorkGrid";
-import { EMAIL, FEATURES, LINKEDIN, SERVICES_PATH } from "~/content/home";
+import { EMAIL, FEATURES, LINKEDIN, LIVE_SITE, SERVICES_PATH } from "~/content/home";
 import { loadFooterPosts } from "~/lib/footer-posts";
 
 import type { Route } from "./+types/_index";
@@ -28,13 +28,14 @@ export const meta: Route.MetaFunction = () => [
   { property: "og:title", content: TITLE },
   { property: "og:description", content: DESCRIPTION },
   { property: "og:type", content: "website" },
+  { tagName: "link", rel: "canonical", href: `${LIVE_SITE}/` },
   {
     "script:ld+json": {
       "@context": "https://schema.org",
       "@type": "Person",
       name: "John Jeffrey Jamen",
       jobTitle: "Shopify App & Theme Developer",
-      url: "https://jamen.cloud/",
+      url: `${LIVE_SITE}/`,
       email: `mailto:${EMAIL}`,
       address: { "@type": "PostalAddress", addressLocality: "Manila", addressCountry: "PH" },
       sameAs: [LINKEDIN],

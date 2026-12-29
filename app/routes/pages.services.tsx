@@ -5,7 +5,7 @@ import { data } from "react-router";
 import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { InquiryForm, type InquiryResult } from "~/components/services/InquiryForm";
 import { ServiceList } from "~/components/services/ServiceList";
-import { EMAIL, SERVICES_PATH } from "~/content/home";
+import { EMAIL, LIVE_SITE, SERVICES_PATH } from "~/content/home";
 import { NEXT_STEPS, NOT_SURE, QUESTIONS } from "~/content/services";
 import { envContext } from "~/lib/env";
 import { loadFooterPosts } from "~/lib/footer-posts";
@@ -31,6 +31,7 @@ export const meta: Route.MetaFunction = () => [
   { property: "og:title", content: TITLE },
   { property: "og:description", content: DESCRIPTION },
   { property: "og:type", content: "website" },
+  { tagName: "link", rel: "canonical", href: `${LIVE_SITE}${SERVICES_PATH}` },
 ];
 
 export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => ({
