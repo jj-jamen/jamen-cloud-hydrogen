@@ -86,7 +86,7 @@ export function HoneycombMap() {
   const onKeyDown = (event: KeyboardEvent<HTMLCanvasElement>) => {
     if (!world) return;
     if (event.key === "Escape") return hide();
-    const start = keysRef.current ?? world.centreOf(world.HOME_CELL);
+    const start = keysRef.current ?? world.MANILA;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       engineRef.current?.ripple(start.x, start.y);
@@ -104,7 +104,6 @@ export function HoneycombMap() {
   };
 
   const place = spot && world ? world.PLACES[spot.place] : null;
-  const home = world?.centreOf(world.HOME_CELL);
   const share = (value: number, of: number) => `${(value / of) * 100}%`;
 
   return (
@@ -128,13 +127,13 @@ export function HoneycombMap() {
         onKeyDown={onKeyDown}
         onBlur={hide}
       />
-      {revealed && home && now && world ? (
+      {revealed && now && world ? (
         <p
           className="jj-map__home"
           style={
             {
-              "--jj-home-left": share(home.x + world.MAP.pitch * 2, world.VIEW.width),
-              top: share(home.y, world.VIEW.height),
+              "--jj-home-left": share(world.HOME.label.x, world.VIEW.width),
+              top: share(world.HOME.label.y + world.HEADROOM, world.VIEW.height),
             } as CSSProperties
           }
         >
@@ -146,7 +145,7 @@ export function HoneycombMap() {
         className="jj-map__tip"
         role="status"
         data-on={place ? "" : undefined}
-        data-below={spot && spot.y < 95 ? "" : undefined}
+        data-below={spot && (spot.y < 95 || spot.place === world?.HOME.place) ? "" : undefined}
         style={
           spot && world
             ? { left: `clamp(8.5rem, ${share(spot.x, world.VIEW.width)}, 100% - 8.5rem)`, top: share(spot.y, world.VIEW.height) }

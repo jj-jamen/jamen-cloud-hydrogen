@@ -1,10 +1,11 @@
-import { HOME_CELL, LAND, MAP, PLACES } from "~/content/world-map";
+import { HOME, HOME_LAND, LAND, MAP, PLACES } from "~/content/world-map";
 
 import { unpackLand } from "./unpack-land";
 
 const { width: WIDTH, height: HEIGHT, pitch: PITCH, inset: INSET, columns: COLUMNS, rows: ROWS } = MAP;
 const CELLS = COLUMNS * ROWS;
 const ROW_HEIGHT = (PITCH * Math.sqrt(3)) / 2;
+const HOME_ROW_HEIGHT = (HOME.pitch * Math.sqrt(3)) / 2;
 const SEA = -1;
 
 /** Room above the map, in map units, for cells that rise in the far north. */
@@ -13,17 +14,34 @@ export const VIEW = { width: WIDTH, height: HEIGHT + HEADROOM };
 
 const HILL = 46; // How far around the pointer cells rise.
 const PEAK = 13; // How high the cell under the pointer rises.
-const HOME_LIFT = 4; // The Philippines always stands a little higher than the rest.
+const HOME_LIFT = 1.4; // The Philippines always stands a little higher than the rest.
 const WAVE_SPEED = 300; // Map units a second.
 const LEVELS = 10; // Steps between a resting and a fully lit cell.
 
-export function centreOf(cell: number) {
+/** Where Manila is, in the units the engine takes. */
+export const MANILA = { x: HOME.manila.x, y: HOME.manila.y + HEADROOM };
+
+function centreOf(cell: number) {
   const row = Math.floor(cell / COLUMNS);
   const column = cell % COLUMNS;
   return {
     x: INSET + PITCH / 2 + column * PITCH + (row % 2 ? PITCH / 2 : 0),
     y: HEADROOM + INSET + PITCH / 2 + row * ROW_HEIGHT,
   };
+}
+
+/** The Philippines' own, finer cells, from north to south. */
+function homeCells() {
+  const cells: { x: number; y: number }[] = [];
+  unpackLand(HOME_LAND, HOME.columns * HOME.rows).forEach((place, cell) => {
+    if (place === SEA) return;
+    const row = Math.floor(cell / HOME.columns);
+    cells.push({
+      x: HOME.x + (cell % HOME.columns) * HOME.pitch + (row % 2 ? HOME.pitch / 2 : 0),
+      y: HEADROOM + HOME.y + row * HOME_ROW_HEIGHT,
+    });
+  });
+  return cells;
 }
 
 type Colour = [number, number, number];
@@ -56,22 +74,24 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
   if (!context) return null;
   const pen = context;
 
-  const place = unpackLand(LAND, CELLS);
+  // The world's grid comes first, then the finer cells of the Philippines.
+  const fine = homeCells();
+  const total = CELLS + fine.length;
+  const place = new Int16Array(total).fill(HOME.place);
+  place.set(unpackLand(LAND, CELLS));
   const country = PLACES.map(([, name]) => name);
   const always = PLACES.map(([, name]) => name === "United States" || name === "Australia");
-  const homePlace = place[HOME_CELL] ?? SEA;
-  const xs = new Float32Array(CELLS);
-  const ys = new Float32Array(CELLS);
-  const fromHome = new Float32Array(CELLS);
-  const height = new Float32Array(CELLS);
-  const glow = new Float32Array(CELLS);
-  const home = centreOf(HOME_CELL);
+  const xs = new Float32Array(total);
+  const ys = new Float32Array(total);
+  const fromHome = new Float32Array(total);
+  const height = new Float32Array(total);
+  const glow = new Float32Array(total);
   let farthest = 0;
-  for (let cell = 0; cell < CELLS; cell++) {
-    const { x, y } = centreOf(cell);
+  for (let cell = 0; cell < total; cell++) {
+    const { x, y } = fine[cell - CELLS] ?? centreOf(cell);
     xs[cell] = x;
     ys[cell] = y;
-    fromHome[cell] = Math.hypot(x - home.x, y - home.y);
+    fromHome[cell] = Math.hypot(x - MANILA.x, y - MANILA.y);
     if (place[cell] !== SEA) farthest = Math.max(farthest, fromHome[cell] ?? 0);
   }
 
@@ -131,58 +151,87 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
     pen.closePath();
   };
 
+  // The gap stays about one pixel, however large the map is drawn, but never eats up the cell.
+  const radiusOf = (pitch: number) =>
+    pitch / Math.sqrt(3) - Math.min(pitch * 0.1, Math.max(pitch * 0.06, 0.55 / scale));
+
+  /** The sea is empty until a wave or the pointer passes: then its cells show as faint outlines. */
+  const drawSea = () => {
+    const radius = radiusOf(PITCH) - 0.3;
+    pen.strokeStyle = seaLine;
+    pen.lineWidth = Math.max(0.5, 0.8 / scale);
+    // Short paths draw much faster than one long one: a new path for every run of equal cells.
+    let level = 0;
+    for (let cell = 0; cell < CELLS; cell++) {
+      const shine = place[cell] === SEA ? (glow[cell] ?? 0) : 0;
+      const now = shine < 0.06 ? 0 : Math.max(1, Math.round(Math.min(1, shine) * LEVELS));
+      if (now !== level || cell % COLUMNS === 0) {
+        if (level) pen.stroke();
+        level = now;
+        if (level) {
+          pen.globalAlpha = (level / LEVELS) * 0.5;
+          pen.beginPath();
+        }
+      }
+      if (level) hexagon(xs[cell] ?? 0, (ys[cell] ?? 0) - (height[cell] ?? 0) * 0.35, radius);
+    }
+    if (level) pen.stroke();
+    pen.globalAlpha = 1;
+  };
+
+  /** One row of land, cells of the same colour together: first the walls, then the tops. */
+  const drawRow = (from: number, to: number, pitch: number) => {
+    const radius = radiusOf(pitch);
+    const groups = new Map<(typeof land)[number], number[]>();
+    for (let cell = from; cell < to; cell++) {
+      const index = place[cell] ?? SEA;
+      if (index === SEA) continue;
+      const appear = Math.min(1, Math.max(0, (revealed - (fromHome[cell] ?? 0)) / 26));
+      if (!appear) continue;
+      const shades = index === HOME.place ? here : always[index] ? lit : land;
+      const colours = shades[Math.round(Math.min(1, glow[cell] ?? 0) * LEVELS)];
+      if (!colours) continue;
+      const list = groups.get(colours) ?? [];
+      list.push(xs[cell] ?? 0, ys[cell] ?? 0, radius * appear, height[cell] ?? 0);
+      groups.set(colours, list);
+    }
+    for (const [colours, list] of groups) {
+      for (const side of [-1, 1] as const) {
+        pen.fillStyle = side < 0 ? colours.left : colours.right;
+        pen.beginPath();
+        for (let at = 0; at < list.length; at += 4) {
+          const lift = list[at + 3] ?? 0;
+          if (lift > 0.25) wall(list[at] ?? 0, list[at + 1] ?? 0, list[at + 2] ?? 0, lift, side);
+        }
+        pen.fill();
+      }
+    }
+    for (const [colours, list] of groups) {
+      pen.fillStyle = colours.top;
+      pen.beginPath();
+      for (let at = 0; at < list.length; at += 4)
+        hexagon(list[at] ?? 0, (list[at + 1] ?? 0) - (list[at + 3] ?? 0), list[at + 2] ?? 0);
+      pen.fill();
+    }
+  };
+
   const draw = () => {
     pen.setTransform(scale, 0, 0, scale, 0, 0);
     pen.clearRect(0, 0, VIEW.width, VIEW.height);
-    // The gap stays about one pixel, however large the map is drawn.
-    const radius = PITCH / Math.sqrt(3) - Math.min(0.62, Math.max(0.3, 0.55 / scale));
+    drawSea();
 
     // Rows run from back to front, so a raised cell covers the one behind it.
+    let next = CELLS;
     for (let row = 0; row < ROWS; row++) {
-      const tops = new Map<string, number[]>();
       const first = row * COLUMNS;
-      for (let cell = first; cell < first + COLUMNS; cell++) {
-        const index = place[cell] ?? SEA;
-        const shine = glow[cell] ?? 0;
-        const x = xs[cell] ?? 0;
-        const y = ys[cell] ?? 0;
-        if (index === SEA) {
-          if (shine < 0.06) continue;
-          pen.beginPath();
-          hexagon(x, y - (height[cell] ?? 0) * 0.35, radius - 0.3);
-          pen.globalAlpha = Math.min(0.5, shine * 0.5);
-          pen.strokeStyle = seaLine;
-          pen.lineWidth = Math.max(0.5, 0.8 / scale);
-          pen.stroke();
-          pen.globalAlpha = 1;
-          continue;
-        }
-        const appear = Math.min(1, Math.max(0, (revealed - (fromHome[cell] ?? 0)) / 26));
-        if (!appear) continue;
-        const colours = (index === homePlace ? here : always[index] ? lit : land)[Math.round(Math.min(1, shine) * LEVELS)];
-        if (!colours) continue;
-        const lift = height[cell] ?? 0;
-        const size = radius * appear;
-        if (lift > 0.25) {
-          pen.fillStyle = colours.left;
-          pen.beginPath();
-          wall(x, y, size, lift, -1);
-          pen.fill();
-          pen.fillStyle = colours.right;
-          pen.beginPath();
-          wall(x, y, size, lift, 1);
-          pen.fill();
-        }
-        const list = tops.get(colours.top) ?? [];
-        list.push(x, y - lift, size);
-        tops.set(colours.top, list);
+      const front = ys[first] ?? 0;
+      while (next < total && (ys[next] ?? 0) < front) {
+        let end = next + 1;
+        while (end < total && ys[end] === ys[next]) end++;
+        drawRow(next, end, HOME.pitch);
+        next = end;
       }
-      for (const [colour, list] of tops) {
-        pen.fillStyle = colour;
-        pen.beginPath();
-        for (let at = 0; at < list.length; at += 3) hexagon(list[at] ?? 0, list[at + 1] ?? 0, list[at + 2] ?? 0);
-        pen.fill();
-      }
+      drawRow(first, first + COLUMNS, PITCH);
     }
   };
 
@@ -217,7 +266,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
     const up = still ? 1 : 1 - Math.exp(-seconds * 18);
     const down = still ? 1 : 1 - Math.exp(-seconds * 5);
     const name = hovered === SEA ? null : country[hovered];
-    for (let cell = 0; cell < CELLS; cell++) {
+    for (let cell = 0; cell < total; cell++) {
       const x = xs[cell] ?? 0;
       const y = ys[cell] ?? 0;
       const index = place[cell] ?? SEA;
@@ -247,7 +296,8 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
         shine = Math.max(shine, crest);
       }
       if (still) rise = 0;
-      if (index === homePlace) rise += HOME_LIFT;
+      // Its cells are tiny: tall columns would hide the shape of the islands.
+      if (index === HOME.place) rise = HOME_LIFT + rise * 0.12;
 
       const nowHigh = height[cell] ?? 0;
       const nowLit = glow[cell] ?? 0;
@@ -302,7 +352,7 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
   themes.observe(document.documentElement, { attributeFilter: ["data-theme"] });
   device.addEventListener("change", recolour);
   document.addEventListener("visibilitychange", wake);
-  if (!lessMotion.matches) waves.push({ x: home.x, y: home.y, age: 0, reach: 620, power: 1 });
+  if (!lessMotion.matches) waves.push({ ...MANILA, age: 0, reach: 620, power: 1 });
   wake();
 
   const landNear = (x: number, y: number) => {
@@ -318,6 +368,13 @@ export function startHoneycomb(canvas: HTMLCanvasElement, onRevealed: () => void
           nearest = distance;
           best = cell;
         }
+      }
+    }
+    for (let cell = CELLS; cell < total; cell++) {
+      const distance = Math.hypot((xs[cell] ?? 0) - x, (ys[cell] ?? 0) - y);
+      if (distance < nearest) {
+        nearest = distance;
+        best = cell;
       }
     }
     return best;

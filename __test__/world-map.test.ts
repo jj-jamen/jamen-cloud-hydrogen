@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { HOME_CELL, LAND, MAP, PLACES } from "../app/content/world-map.ts";
+import { HOME, HOME_LAND, LAND, MAP, PLACES } from "../app/content/world-map.ts";
 import { unpackLand } from "../app/lib/unpack-land.ts";
 import { gapToManila, timeIn } from "../app/lib/world-time.ts";
 
@@ -12,7 +12,10 @@ test("every land cell belongs to a known place, and home is in the Philippines",
   const cells = unpackLand(LAND, MAP.columns * MAP.rows);
   assert.equal(cells.length, MAP.columns * MAP.rows);
   assert.ok(cells.every((place) => place >= -1 && place < PLACES.length));
-  assert.equal(PLACES[cells[HOME_CELL] ?? -1]?.[1], "Philippines");
+  assert.equal(PLACES[HOME.place]?.[1], "Philippines");
+  const islands = unpackLand(HOME_LAND, HOME.columns * HOME.rows).filter((place) => place >= 0);
+  assert.ok(islands.length > 150);
+  assert.ok(islands.every((place) => place === HOME.place));
 });
 
 test("every place has a time zone the browser understands", () => {
