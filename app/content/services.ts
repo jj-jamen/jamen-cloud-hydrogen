@@ -3,7 +3,6 @@
 export type Service = {
   /** What the form sends, and what the list shows. */
   name: string;
-  price?: string;
   timeline?: string;
   for: string;
   includes?: string;
@@ -15,7 +14,6 @@ export const NOT_SURE = "Not sure yet";
 export const SERVICES: readonly Service[] = [
   {
     name: "Fix Sprint",
-    price: "From $150",
     timeline: "2 to 3 days",
     for: "For stores with 1 to 3 theme bugs or small changes.",
     includes:
@@ -23,14 +21,12 @@ export const SERVICES: readonly Service[] = [
   },
   {
     name: "Custom sections",
-    price: "From $250",
     timeline: "About 1 week",
     for: "For stores that need 3 to 5 new sections the theme doesn’t have, such as size guides, comparison tables, bundles or FAQs.",
     includes: "Sections you can edit in the theme editor, built to match your design and tested on mobile.",
   },
   {
     name: STORE_BUILD,
-    price: "Quoted per project",
     timeline: "2 to 5 weeks, depending on the starting point",
     for: "For new stores and stores moving to Shopify.",
     includes:
@@ -38,14 +34,11 @@ export const SERVICES: readonly Service[] = [
   },
   {
     name: "Custom apps",
-    price: "Quoted per project",
-    timeline: "Quoted per scope",
     for: "For merchants and agencies that need features no app store app covers, including B2B and Shopify Plus work.",
     includes: "Scoping, build, testing and hand-over with documentation. Theme app extensions too.",
   },
   {
     name: "Care plan",
-    price: "From $100 a month",
     timeline: "Monthly, cancel anytime",
     for: "For stores that want a developer on call after launch.",
     includes:

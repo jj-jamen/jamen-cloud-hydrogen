@@ -42,11 +42,11 @@ export const FEATURES = [
   },
   {
     title: "Fix Sprint",
-    text: "One to three theme bugs or small changes, done in 2 to 3 days. From $150.",
+    text: "One to three theme bugs or small changes, done in 2 to 3 days.",
   },
   {
     title: "Care plan",
-    text: "A developer on call after launch. From $100 a month, cancel anytime.",
+    text: "A developer on call after launch. Monthly, cancel anytime.",
   },
 ] as const;
 

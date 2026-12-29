@@ -25,7 +25,6 @@ export function ServiceList({ form, picked, onPick }: ServiceListProps) {
               aria-describedby={`jj-offer-${index}`}
             />
             <span className="jj-offer__name">{service.name}</span>
-            {service.price ? <span className="jj-offer__price">{service.price}</span> : null}
           </label>
           <div className="jj-offer__more" id={`jj-offer-${index}`}>
             <div>

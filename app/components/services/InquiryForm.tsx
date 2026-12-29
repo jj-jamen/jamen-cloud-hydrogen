@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { Form, Link, useNavigation } from "react-router";
 
 import { EMAIL } from "~/content/home";
-import { BUDGET_CHOICES, SERVICES, START_CHOICES, STORE_BUILD, WHO_CHOICES } from "~/content/services";
+import { BUDGET_CHOICES, START_CHOICES, STORE_BUILD, WHO_CHOICES } from "~/content/services";
 import { type Inquiry, type InquiryErrors, LIMITS, TRAP_FIELD } from "~/lib/inquiry";
 
 /** What the page answers after the form is sent. */
@@ -44,7 +44,6 @@ type InquiryFormProps = { id: string; path: string; picked: string; result?: Inq
 export function InquiryForm({ id, path, picked, result }: InquiryFormProps) {
   const sending = useNavigation().formAction?.startsWith(path) ?? false;
   const answer = useRef<HTMLDivElement>(null);
-  const service = SERVICES.find((each) => each.name === picked);
 
   // Brings the answer to the reader, wherever the button was.
   useEffect(() => {
@@ -77,7 +76,6 @@ export function InquiryForm({ id, path, picked, result }: InquiryFormProps) {
         <span className="jj-inquiry__picked" key={picked}>
           <span>Service</span>
           <strong>{picked}</strong>
-          {service?.price ? <span>{service.price}</span> : null}
         </span>
         <a className="jj-link" href="#offer">
           Change
