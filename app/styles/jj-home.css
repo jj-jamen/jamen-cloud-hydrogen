@@ -86,6 +86,7 @@ body:has(.jj-home) {
 
 .jj-home {
   --jj-ink: #0e1622;
+  --jj-frost: #ecf6fb;
   --jj-side: 20px;
   --jj-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   background: var(--jj-bg);
@@ -270,7 +271,28 @@ body:has(.jj-home) {
   font-size: 14px;
 }
 
-.jj-header__nav a:hover,
+.jj-header__nav a {
+  background: linear-gradient(currentColor, currentColor) 10px calc(100% - 6px) / 0 1px no-repeat;
+  transition: background-size 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.jj-header__nav a:hover {
+  background-size: calc(100% - 20px) 1px;
+}
+
+.jj-mark path,
+.jj-mark rect {
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.jj-header__home:hover .jj-mark__braces path {
+  transform: translateX(4px);
+}
+
+.jj-header__home:hover .jj-mark__dots rect {
+  transform: translate(4px, -2px);
+}
+
 .jj-header__panel a:hover,
 .jj-footer a:hover {
   text-decoration: underline;
@@ -338,8 +360,20 @@ body:has(.jj-home) {
   letter-spacing: -0.035em;
 }
 
-.jj-hero h1 span {
+.jj-hero__line {
   display: block;
+  white-space: nowrap;
+}
+
+/* The text is there from the first moment; only its weight grows. */
+.jj-hero__line > span {
+  animation: jj-weigh 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--jj-order) * 26ms) backwards;
+}
+
+@keyframes jj-weigh {
+  from {
+    font-weight: 140;
+  }
 }
 
 .jj-hero__pause {
@@ -354,6 +388,8 @@ body:has(.jj-home) {
 }
 
 .jj-copy__button {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 18px;
@@ -366,12 +402,86 @@ body:has(.jj-home) {
   text-align: left;
 }
 
-.jj-copy__button:hover {
-  background: #1c2636;
+/* A light under the pointer. */
+.jj-copy__button::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(150px circle at var(--jj-x, 50%) var(--jj-y, 50%), #2f6d95, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+  content: "";
 }
 
 .jj-copy__button svg {
   flex: none;
+  overflow: visible;
+}
+
+.jj-copy__button path {
+  transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.jj-copy__hint {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - 4px);
+  left: 0;
+  padding: 3px 8px;
+  background: var(--jj-frost);
+  color: var(--jj-ink);
+  font: 400 12px/16px var(--jj-mono);
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--jj-x, 0px) - 50%));
+  transition: opacity 0.15s;
+}
+
+@media (hover: hover) {
+  .jj-copy__button:hover::before,
+  .jj-copy__button:hover ~ .jj-copy__hint {
+    opacity: 1;
+  }
+
+  .jj-copy__button:hover .jj-copy__front {
+    transform: translate(1.5px, 1.5px);
+  }
+
+  .jj-copy__button:hover .jj-copy__back {
+    transform: translate(-1.5px, -1.5px);
+  }
+}
+
+/* When the page opens, the box grows out of a small square, then its text shows. */
+.jj-hero .jj-copy__button {
+  animation: jj-open 0.75s cubic-bezier(0.65, 0, 0.35, 1) 0.75s backwards;
+}
+
+.jj-hero .jj-copy__text,
+.jj-hero .jj-copy__button svg {
+  animation: jj-show 0.35s ease 1.35s backwards;
+}
+
+@keyframes jj-open {
+  from {
+    clip-path: inset(calc(50% - 6px) calc(100% - 12px) calc(50% - 6px) 0);
+  }
+
+  35% {
+    clip-path: inset(0 calc(100% - 56px) 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes jj-show {
+  from {
+    opacity: 0;
+  }
 }
 
 .jj-copy__mark {
@@ -1076,6 +1186,7 @@ body:has(.jj-home) {
 
   .jj-home *,
   .jj-home *::before {
+    animation: none !important;
     transition: none !important;
   }
 }

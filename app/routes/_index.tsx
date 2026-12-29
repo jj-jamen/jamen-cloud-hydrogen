@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CodeShowcase } from "~/components/home/CodeShowcase";
 import { CopyEmail } from "~/components/home/CopyEmail";
 import { HeroShader } from "~/components/home/HeroShader";
+import { HeroTitle } from "~/components/home/HeroTitle";
 import { HomeFooter, type HomePost } from "~/components/home/HomeFooter";
 import { HomeHeader } from "~/components/home/HomeHeader";
 import { HoneycombMap } from "~/components/home/HoneycombMap";
@@ -32,6 +33,7 @@ const POSTS_QUERY = gql(`
   }
 `);
 
+const HEADLINE = ["Custom Shopify", "apps and themes"];
 const TITLE = "John Jeffrey Jamen, Shopify app and theme developer";
 const DESCRIPTION =
   "Shopify developer in Manila with 4+ years in the ecosystem, including 2+ years inside Shopify. I build custom apps and themes for Shopify stores.";
@@ -89,9 +91,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <section className="jj-hero" aria-labelledby="jj-heading">
           <HeroShader paused={paused} />
           <div className="jj-hero__body">
-            <h1 id="jj-heading">
-              <span>Custom Shopify</span> <span>apps and themes</span>
-            </h1>
+            <HeroTitle id="jj-heading" lines={HEADLINE} />
             <CopyEmail />
           </div>
           <button
