@@ -2,7 +2,7 @@
 
 // Pages that are not built in Hydrogen yet open on the live Liquid site. When a page exists
 // here, change its link to a plain path.
-const LIVE_SITE = "https://jamen.cloud";
+export const LIVE_SITE = "https://jamen.cloud";
 
 export const EMAIL = "connect@jamen.cloud";
 export const LINKEDIN = "https://linkedin.com/in/jjjamen";
@@ -14,7 +14,7 @@ export const BLOG_URL = `${LIVE_SITE}/blogs/${BLOG_HANDLE}`;
 export type NavLink = { label: string; href: string; external?: boolean };
 
 export const NAV: readonly NavLink[] = [
-  { label: "Projects", href: `${LIVE_SITE}/pages/projects` },
+  { label: "Projects", href: "/pages/projects" },
   { label: "About", href: `${LIVE_SITE}/pages/about-john-jeffrey-jamen` },
   { label: "Services", href: `${LIVE_SITE}/pages/services` },
   { label: "GitHub", href: GITHUB, external: true },
@@ -42,47 +42,6 @@ export const FEATURES = [
   {
     title: "Care plan",
     text: "A developer on call after launch. From $100 a month, cancel anytime.",
-  },
-] as const;
-
-const FILES = "https://cdn.shopify.com/s/files/1/0662/8379/8749/files";
-
-export const PROJECTS = [
-  {
-    name: "Gearlab",
-    kind: "Shopify Plus B2B app",
-    image: `${FILES}/gearlab-01-landing.jpg?v=1797038559`,
-    href: `${LIVE_SITE}/pages/project-gearlab`,
-  },
-  {
-    name: "Bagwis Coffee Roasters",
-    kind: "Concept coffee store",
-    image: `${FILES}/bagwis-01-home.jpg?v=1797991113`,
-    href: `${LIVE_SITE}/pages/project-bagwis`,
-  },
-  {
-    name: "Habi & Hem",
-    kind: "Concept fashion store",
-    image: `${FILES}/habi-hem-01-home.jpg?v=1798079846`,
-    href: `${LIVE_SITE}/pages/project-habi-hem`,
-  },
-  {
-    name: "Hamog Skin",
-    kind: "Concept skincare store",
-    image: `${FILES}/hamog-skin-01-home.jpg?v=1798410019`,
-    href: `${LIVE_SITE}/pages/project-hamog-skin`,
-  },
-  {
-    name: "Sigla Labs",
-    kind: "Concept sports nutrition store",
-    image: `${FILES}/sigla-labs-01-home.jpg?v=1798425714`,
-    href: `${LIVE_SITE}/pages/project-sigla-labs`,
-  },
-  {
-    name: "Kiln & Narra",
-    kind: "Concept homeware store",
-    image: `${FILES}/kiln-narra-01-home.jpg?v=1798445894`,
-    href: `${LIVE_SITE}/pages/project-kiln-narra`,
   },
 ] as const;
 

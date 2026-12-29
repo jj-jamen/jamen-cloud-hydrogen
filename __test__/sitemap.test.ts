@@ -99,12 +99,16 @@ test("the index links the static pages and every page of each resource type", as
   ]);
 });
 
-test("the static sitemap lists the home and all-collections pages", async () => {
+test("the static sitemap lists the home, all-collections and portfolio pages", async () => {
   const { calls, storefrontClient } = storefront(() => ({}));
 
   const response = await renderPage(storefrontClient, "static");
 
-  assert.deepEqual(await locations(response), [`${ORIGIN}/`, `${ORIGIN}/collections`]);
+  assert.deepEqual(await locations(response), [
+    `${ORIGIN}/`,
+    `${ORIGIN}/collections`,
+    `${ORIGIN}/pages/projects`,
+  ]);
   assert.equal(calls.length, 0);
 });
 
@@ -138,7 +142,11 @@ test("every path takes the locale's path prefix", async () => {
   const products = await renderPage(storefrontClient, "products");
   const collections = await renderPage(storefrontClient, "collections");
 
-  assert.deepEqual(await locations(statics), [`${ORIGIN}/fr-ca`, `${ORIGIN}/fr-ca/collections`]);
+  assert.deepEqual(await locations(statics), [
+    `${ORIGIN}/fr-ca`,
+    `${ORIGIN}/fr-ca/collections`,
+    `${ORIGIN}/fr-ca/pages/projects`,
+  ]);
   assert.deepEqual(await locations(products), [`${ORIGIN}/fr-ca/products/men`]);
   assert.deepEqual(await locations(collections), [`${ORIGIN}/fr-ca/collections/men`]);
 });

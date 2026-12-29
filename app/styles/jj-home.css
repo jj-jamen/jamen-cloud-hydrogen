@@ -1,4 +1,4 @@
-/* The home page. Colours, type and spacing are the variables at the top.
+/* The portfolio pages. Colours, type and spacing are the variables at the top.
  * One layout change: from 1080px the colour stays on the left while the content scrolls. */
 
 @font-face {
@@ -117,6 +117,11 @@ body:has(.jj-home) {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Not on screen yet: the hexagons will bring it in. */
+.jj-home [data-waiting=""] {
+  visibility: hidden;
 }
 
 /* ---------- Type ---------- */
@@ -276,7 +281,7 @@ body:has(.jj-home) {
   transition: background-size 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.jj-header__nav a:hover {
+.jj-header__nav a:is(:hover, [aria-current="page"]) {
   background-size: calc(100% - 20px) 1px;
 }
 
@@ -469,6 +474,12 @@ body:has(.jj-home) {
 
   to {
     clip-path: inset(0);
+  }
+}
+
+@keyframes jj-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
 
@@ -795,11 +806,6 @@ body:has(.jj-home) {
   overflow: hidden;
 }
 
-/* Not on screen yet: the hexagons will bring it in. */
-.jj-work a[data-waiting=""] {
-  visibility: hidden;
-}
-
 .jj-work__colour {
   display: none;
 }
@@ -922,6 +928,126 @@ body:has(.jj-home) {
   }
 }
 
+.jj-work__more {
+  margin-top: 28px;
+}
+
+/* ---------- Projects page ---------- */
+
+.jj-stage {
+  display: none;
+}
+
+/* Without anything below it, the headline would sit on the darkest blue. */
+.jj-hero__body:has(.jj-stage) {
+  margin-bottom: 76px;
+}
+
+.jj-project {
+  padding: 32px 0 36px;
+}
+
+.jj-project + .jj-project {
+  border-top: 1px solid var(--jj-line);
+}
+
+.jj-project__picture {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.jj-project__picture img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+}
+
+.jj-project p {
+  margin-top: 12px;
+  color: var(--jj-muted);
+  text-wrap: pretty;
+}
+
+.jj-project .jj-project__kind {
+  margin-top: 4px;
+  color: var(--jj-text);
+}
+
+.jj-project__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.jj-visit {
+  position: fixed;
+  inset: 0;
+  width: min(420px, calc(100vw - 32px));
+  height: fit-content;
+  margin: auto;
+  padding: 28px 24px 24px;
+  border: 1px solid var(--jj-line);
+  background: var(--jj-panel);
+  box-shadow: 0 24px 60px rgb(4 12 24 / 0.38);
+  color: var(--jj-text);
+}
+
+.jj-visit::backdrop {
+  background: rgb(4 10 20 / 0.55);
+}
+
+.jj-visit p {
+  margin-top: 0;
+  color: var(--jj-text);
+}
+
+.jj-visit > p:first-of-type {
+  padding-right: 32px;
+}
+
+.jj-visit strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+}
+
+.jj-visit .jj-visit__password {
+  margin-top: 16px;
+}
+
+.jj-visit code {
+  padding: 3px 6px;
+  background: var(--jj-tabs);
+  font: 400 14px/20px var(--jj-mono);
+}
+
+.jj-visit .jj-button {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 20px;
+}
+
+.jj-visit__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.jj-visit .jj-visit__status {
+  color: var(--jj-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.jj-visit__status:not(:empty) {
+  padding-top: 12px;
+}
+
 /* ---------- Manila ---------- */
 
 /* The map runs past the text column to both edges of the section. */
@@ -1004,6 +1130,10 @@ body:has(.jj-home) {
   font-size: 18px;
   line-height: 26px;
   text-wrap: pretty;
+}
+
+.jj-place h2 + p {
+  margin-top: 14px;
 }
 
 .jj-place p + p {
@@ -1201,6 +1331,77 @@ body:has(.jj-home) {
     font-size: clamp(48px, 4.45vw, 72px);
   }
 
+  .jj-hero__body:has(.jj-stage) {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  /* The picture keeps its shape, and leaves room for the headline on low screens. */
+  .jj-stage {
+    position: relative;
+    display: block;
+    width: min(100%, calc((100dvh - 330px) * 1.6));
+    aspect-ratio: 16 / 10;
+    margin-top: 32px;
+  }
+
+  .jj-stage img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    visibility: hidden;
+  }
+
+  .jj-stage img:is([data-place="shown"], [data-place="over"]) {
+    visibility: visible;
+  }
+
+  .jj-stage img[data-place="over"] {
+    z-index: 1;
+  }
+
+  .jj-stage__name {
+    position: absolute;
+    z-index: 2;
+    bottom: 12px;
+    left: 12px;
+    padding: 8px 12px 9px;
+    background: #121924;
+    color: #f1f6fb;
+    font-size: 15px;
+    line-height: 20px;
+    white-space: nowrap;
+    animation: jj-wipe 0.45s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+  }
+
+  .jj-stage__name span {
+    display: block;
+    font-size: 13px;
+  }
+
+  .jj-project {
+    padding: 44px 0 48px;
+  }
+
+  .jj-project__picture {
+    display: none;
+  }
+
+  /* The large picture belongs to the project in full strength. */
+  .jj-project h2,
+  .jj-project .jj-project__kind {
+    color: var(--jj-muted);
+    transition: color 0.3s;
+  }
+
+  .jj-project[data-current] h2,
+  .jj-project[data-current] .jj-project__kind {
+    color: var(--jj-text);
+  }
+
   .jj-section > *,
   .jj-footer__columns {
     max-width: 746px;
@@ -1232,6 +1433,12 @@ body:has(.jj-home) {
 
   .jj-footer {
     border-top: 1px solid var(--jj-line);
+  }
+}
+
+@media (min-width: 1080px) and (max-height: 520px) {
+  .jj-stage {
+    display: none;
   }
 }
 

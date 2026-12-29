@@ -38,13 +38,14 @@ const SITEMAP_TYPES = {
 } satisfies Record<string, SitemapResource>;
 
 // The child sitemap for the template's own pages that no Storefront API resource stands for: the
-// home page and the collection list. Add a path to `staticPaths` when you add such a page.
+// home page, the collection list and the portfolio pages. Add a path to `staticPaths` when you add such a page.
 // Every child sitemap sits at the site root (`/sitemap-<name>.xml`): a sitemap may only list URLs
 // under its own directory.
 const STATIC_SITEMAP = "static";
 const staticPaths = ({ pathPrefix }: StandardRouteOptions) => [
   pathPrefix || "/",
   getStandardRoute(routeTemplates, "collectionList", {}, { pathPrefix }),
+  `${pathPrefix}/pages/projects`,
 ];
 
 const FIRST_PAGE = 1;

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { NAV } from "~/content/home";
 
+import { SiteLink } from "./SiteLink";
 import { ThemeToggle } from "./ThemeToggle";
 
 function Mark() {
@@ -30,14 +31,14 @@ function NavLinks() {
     <ul role="list">
       {NAV.map((link) => (
         <li key={link.label}>
-          <a href={link.href}>
+          <SiteLink href={link.href}>
             {link.label}
             {link.external ? (
               <svg viewBox="0 0 8 8" width="7" height="7" fill="none" stroke="currentColor" aria-hidden="true">
                 <path d="M1 7 6.5 1.5M2.5 1.5h4v4" />
               </svg>
             ) : null}
-          </a>
+          </SiteLink>
         </li>
       ))}
     </ul>

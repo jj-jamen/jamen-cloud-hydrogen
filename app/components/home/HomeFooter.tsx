@@ -1,8 +1,9 @@
 import { BLOG_URL, EMAIL, GITHUB, LINKEDIN, NAV } from "~/content/home";
+import type { FooterPost } from "~/lib/footer-posts";
 
-export type HomePost = { id: string; title: string; handle: string };
+import { SiteLink } from "./SiteLink";
 
-export function HomeFooter({ posts }: { posts: readonly HomePost[] }) {
+export function HomeFooter({ posts }: { posts: readonly FooterPost[] }) {
   return (
     <footer className="jj-footer">
       <div className="jj-footer__columns">
@@ -24,7 +25,7 @@ export function HomeFooter({ posts }: { posts: readonly HomePost[] }) {
           <ul role="list">
             {NAV.filter((link) => !link.external).map((link) => (
               <li key={link.label}>
-                <a href={link.href}>{link.label}</a>
+                <SiteLink href={link.href}>{link.label}</SiteLink>
               </li>
             ))}
           </ul>

@@ -1,36 +1,17 @@
-import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
-import { gql, withStorefrontRateLimit } from "@shopify/hydrogen";
+import { withStorefrontRateLimit } from "@shopify/hydrogen";
+import { Link } from "react-router";
 
 import { CodeShowcase } from "~/components/home/CodeShowcase";
 import { CopyEmail } from "~/components/home/CopyEmail";
 import { HeroShader } from "~/components/home/HeroShader";
-import { HeroTitle } from "~/components/home/HeroTitle";
-import { HomeFooter, type HomePost } from "~/components/home/HomeFooter";
-import { HomeHeader } from "~/components/home/HomeHeader";
 import { HoneycombMap } from "~/components/home/HoneycombMap";
-import { ThemeToggle } from "~/components/home/ThemeToggle";
+import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { WorkGrid } from "~/components/home/WorkGrid";
-import { BLOG_HANDLE, EMAIL, FEATURES, LINKEDIN, SERVICES_URL } from "~/content/home";
+import { EMAIL, FEATURES, LINKEDIN, SERVICES_URL } from "~/content/home";
+import { loadFooterPosts } from "~/lib/footer-posts";
 import { storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/_index";
-
-import homeStylesHref from "~/styles/jj-home.css?url";
-
-const POSTS_QUERY = gql(`
-  query HomePosts($blog: String!, $country: CountryCode, $language: LanguageCode)
-  @inContext(country: $country, language: $language) {
-    blog(handle: $blog) {
-      articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
-        nodes {
-          id
-          title
-          handle
-        }
-      }
-    }
-  }
-`);
 
 const HEADLINE = ["Custom Shopify", "apps and themes"];
 const TITLE = "John Jeffrey Jamen, Shopify app and theme developer";
@@ -40,10 +21,7 @@ const DESCRIPTION =
 // This page brings its own header and footer, so the root leaves the store ones out.
 export const handle = { ownChrome: true };
 
-export const links: Route.LinksFunction = () => [
-  { rel: "preload", href: interLatin, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
-  { rel: "stylesheet", href: homeStylesHref },
-];
+export const links: Route.LinksFunction = () => splitPageLinks;
 
 export const meta: Route.MetaFunction = () => [
   { title: TITLE },
@@ -65,101 +43,75 @@ export const meta: Route.MetaFunction = () => [
   },
 ];
 
-export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => {
-  // The posts are a small extra in the footer. If the store can't answer, or has no such blog
-  // (the demo shop used in local development), the page still loads and links to the blog.
-  try {
-    const { data } = await context
-      .get(storefrontClientContext)
-      .graphql(POSTS_QUERY, { variables: { blog: BLOG_HANDLE } });
-    const posts: HomePost[] = data?.blog?.articles.nodes ?? [];
-    return { posts };
-  } catch (error) {
-    console.error("Home posts query failed", error);
-    return { posts: [] };
-  }
-});
+export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderArgs) => ({
+  posts: await loadFooterPosts(context.get(storefrontClientContext)),
+}));
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   return (
-    <div className="jj-home">
-      <HomeHeader />
-      <main id="main-content" tabIndex={-1}>
-        <section className="jj-hero" aria-labelledby="jj-heading">
-          <HeroShader />
-          <div className="jj-hero__body">
-            <HeroTitle id="jj-heading" lines={HEADLINE} />
-            <CopyEmail />
-          </div>
-        </section>
+    <SplitPage headline={HEADLINE} hero={<CopyEmail />} posts={loaderData.posts}>
+      <section className="jj-section jj-section--first">
+        <p className="jj-intro">
+          I’m JJ, a Shopify developer with 4+ years in the ecosystem, including 2+ years inside Shopify
+          as a Technical Merchant Specialist.
+        </p>
+        <CodeShowcase />
+      </section>
 
-        <div className="jj-content">
-          <div className="jj-topbar">
-            <ThemeToggle />
-          </div>
-          <section className="jj-section jj-section--first">
-            <p className="jj-intro">
-              I’m JJ, a Shopify developer with 4+ years in the ecosystem, including 2+ years inside Shopify
-              as a Technical Merchant Specialist.
-            </p>
-            <CodeShowcase />
-          </section>
+      <section className="jj-section jj-features" aria-label="What I do">
+        <ul role="list">
+          {FEATURES.map((feature) => (
+            <li key={feature.title}>
+              <h2 className="jj-title-s">{feature.title}</h2>
+              <p>{feature.text}</p>
+            </li>
+          ))}
+        </ul>
+        <a className="jj-button" href={SERVICES_URL}>
+          See all services
+        </a>
+      </section>
 
-          <section className="jj-section jj-features" aria-label="What I do">
-            <ul role="list">
-              {FEATURES.map((feature) => (
-                <li key={feature.title}>
-                  <h2 className="jj-title-s">{feature.title}</h2>
-                  <p>{feature.text}</p>
-                </li>
-              ))}
-            </ul>
-            <a className="jj-button" href={SERVICES_URL}>
-              See all services
-            </a>
-          </section>
+      <section className="jj-section jj-section--ruled" id="projects" aria-labelledby="jj-work-title">
+        <h2 id="jj-work-title" className="jj-title-l">
+          Stores and apps I’ve built
+        </h2>
+        <WorkGrid />
+        <Link className="jj-button jj-work__more" to="/pages/projects">
+          Case studies and demo stores
+        </Link>
+      </section>
 
-          <section className="jj-section jj-section--ruled" id="projects" aria-labelledby="jj-work-title">
-            <h2 id="jj-work-title" className="jj-title-l">
-              Stores and apps I’ve built
-            </h2>
-            <WorkGrid />
-          </section>
-
-          <section className="jj-section jj-section--ruled jj-place" id="contact" aria-labelledby="jj-place-title">
-            <h2 id="jj-place-title" className="jj-title-l">
-              Based in Manila, working remotely
-            </h2>
-            <HoneycombMap />
-            <p>
-              I overlap with Australian business hours and US evenings, and I reply within one business day.
-            </p>
-            <p>
-              <strong>Hiring?</strong> I’m open to freelance projects, and to part-time or full-time Shopify
-              developer roles.
-            </p>
-            <div className="jj-place__links">
-              <a className="jj-button" href={`mailto:${EMAIL}`}>
-                Email me
-              </a>
-              <a className="jj-button jj-button--quiet" href={LINKEDIN}>
-                LinkedIn
-              </a>
-            </div>
-          </section>
-
-          <section className="jj-again" aria-labelledby="jj-again-title">
-            <HeroShader />
-            <div>
-              <h2 id="jj-again-title">Start a project</h2>
-              <p>Need it built? Need it fixed? Let’s talk.</p>
-              <CopyEmail />
-            </div>
-          </section>
-
-          <HomeFooter posts={loaderData.posts} />
+      <section className="jj-section jj-section--ruled jj-place" id="contact" aria-labelledby="jj-place-title">
+        <h2 id="jj-place-title" className="jj-title-l">
+          Based in Manila, working remotely
+        </h2>
+        <HoneycombMap />
+        <p>
+          I overlap with Australian business hours and US evenings, and I reply within one business day.
+        </p>
+        <p>
+          <strong>Hiring?</strong> I’m open to freelance projects, and to part-time or full-time Shopify
+          developer roles.
+        </p>
+        <div className="jj-place__links">
+          <a className="jj-button" href={`mailto:${EMAIL}`}>
+            Email me
+          </a>
+          <a className="jj-button jj-button--quiet" href={LINKEDIN}>
+            LinkedIn
+          </a>
         </div>
-      </main>
-    </div>
+      </section>
+
+      <section className="jj-again" aria-labelledby="jj-again-title">
+        <HeroShader />
+        <div>
+          <h2 id="jj-again-title">Start a project</h2>
+          <p>Need it built? Need it fixed? Let’s talk.</p>
+          <CopyEmail />
+        </div>
+      </section>
+    </SplitPage>
   );
 }
