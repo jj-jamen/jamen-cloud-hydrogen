@@ -21,7 +21,6 @@ export type NavLink = { label: string; href: string; external?: boolean };
 
 export const NAV: readonly NavLink[] = [
   { label: "Projects", href: "/pages/projects" },
-  { label: "About", href: `${LIVE_SITE}/pages/about-john-jeffrey-jamen` },
   { label: "Services", href: `${LIVE_SITE}/pages/services` },
   { label: "Blog", href: BLOG_PATH },
   { label: "GitHub", href: GITHUB, external: true },
