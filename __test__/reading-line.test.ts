@@ -23,3 +23,11 @@ test("every item gets its turn, in order", () => {
 test("the last item stays current below the list", () => {
   assert.equal(itemAtLine({ scrolled: 5000, view: 900, edges }), 5);
 });
+
+test("a list further down the page has no current item until it reaches the middle", () => {
+  const lower = edges.map((edge) => edge + 2000);
+  assert.equal(itemAtLine({ scrolled: 0, view: 900, edges: lower }), -1);
+  assert.equal(itemAtLine({ scrolled: 1729, view: 900, edges: lower }), -1);
+  assert.equal(itemAtLine({ scrolled: 1731, view: 900, edges: lower }), 0);
+  assert.equal(itemAtLine({ scrolled: 1971, view: 900, edges: lower }), 1);
+});

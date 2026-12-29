@@ -99,6 +99,8 @@ test("the index links the static pages and every page of each resource type", as
   ]);
 });
 
+const CASE_STUDIES = ["gearlab", "bagwis", "habi-hem", "hamog-skin", "sigla-labs", "kiln-narra"];
+
 test("the static sitemap lists the home, all-collections and portfolio pages", async () => {
   const { calls, storefrontClient } = storefront(() => ({}));
 
@@ -108,6 +110,7 @@ test("the static sitemap lists the home, all-collections and portfolio pages", a
     `${ORIGIN}/`,
     `${ORIGIN}/collections`,
     `${ORIGIN}/pages/projects`,
+    ...CASE_STUDIES.map((id) => `${ORIGIN}/pages/project-${id}`),
   ]);
   assert.equal(calls.length, 0);
 });
@@ -146,6 +149,7 @@ test("every path takes the locale's path prefix", async () => {
     `${ORIGIN}/fr-ca`,
     `${ORIGIN}/fr-ca/collections`,
     `${ORIGIN}/fr-ca/pages/projects`,
+    ...CASE_STUDIES.map((id) => `${ORIGIN}/fr-ca/pages/project-${id}`),
   ]);
   assert.deepEqual(await locations(products), [`${ORIGIN}/fr-ca/products/men`]);
   assert.deepEqual(await locations(collections), [`${ORIGIN}/fr-ca/collections/men`]);

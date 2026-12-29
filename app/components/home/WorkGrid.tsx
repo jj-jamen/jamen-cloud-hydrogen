@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router";
 
-import { projectPicture, PROJECTS } from "~/content/projects";
+import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { formWhenSeen, playHexagons } from "~/lib/hexagon-play";
+import { storePicture } from "~/lib/store-picture";
 
 const WIDTHS = [240, 360, 480, 720];
 
@@ -88,17 +90,17 @@ export function WorkGrid() {
   return (
     <ul role="list" className="jj-work" ref={ref}>
       {PROJECTS.map((project) => {
-        const picture = projectPicture(project, "(min-width: 1080px) 24vw, 46vw", WIDTHS);
+        const picture = storePicture(project.image, "(min-width: 1080px) 24vw, 46vw", WIDTHS);
         return (
           <li key={project.name}>
-            <a href={project.href}>
+            <Link to={caseStudyPath(project)}>
               <img {...picture} />
               <img {...picture} className="jj-work__colour" />
               <span className="jj-work__name">
                 {project.name}
                 <span>{project.kind}</span>
               </span>
-            </a>
+            </Link>
           </li>
         );
       })}

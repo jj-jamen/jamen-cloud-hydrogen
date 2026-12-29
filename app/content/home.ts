@@ -2,7 +2,7 @@
 
 // Pages that are not built in Hydrogen yet open on the live Liquid site. When a page exists
 // here, change its link to a plain path.
-export const LIVE_SITE = "https://jamen.cloud";
+const LIVE_SITE = "https://jamen.cloud";
 
 export const EMAIL = "connect@jamen.cloud";
 export const LINKEDIN = "https://linkedin.com/in/jjjamen";

@@ -1,6 +1,6 @@
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import type { ReactNode } from "react";
-import type { LinkDescriptor } from "react-router";
+import { Link, type LinkDescriptor } from "react-router";
 
 import type { FooterPost } from "~/lib/footer-posts";
 
@@ -22,6 +22,8 @@ type SplitPageProps = {
   headline: string[];
   /** Under the headline, on the colour. */
   hero?: ReactNode;
+  /** The page this one belongs to. */
+  parent?: { label: string; href: string };
   posts: readonly FooterPost[];
   children: ReactNode;
 };
@@ -30,7 +32,7 @@ type SplitPageProps = {
  * The frame of every portfolio page: its header, the moving colour with the headline, the content
  * and the footer. On wide screens the colour stays on the left while the content scrolls.
  */
-export function SplitPage({ headline, hero, posts, children }: SplitPageProps) {
+export function SplitPage({ headline, hero, parent, posts, children }: SplitPageProps) {
   return (
     <div className="jj-home">
       <HomeHeader />
@@ -44,6 +46,14 @@ export function SplitPage({ headline, hero, posts, children }: SplitPageProps) {
         </section>
         <div className="jj-content">
           <div className="jj-topbar">
+            {parent ? (
+              <Link className="jj-topbar__parent" to={parent.href}>
+                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" aria-hidden="true">
+                  <path d="M14 8H2.5M7 3.5 2.5 8 7 12.5" />
+                </svg>
+                {parent.label}
+              </Link>
+            ) : null}
             <ThemeToggle />
           </div>
           {children}

@@ -8,6 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import type { SitemapType } from "@shopify/hydrogen/storefront-api-types";
 
+import { caseStudyPath, PROJECTS } from "../content/projects";
 import { routeTemplates } from "./route-templates";
 
 /** A resource type with a child sitemap: its API type, its path, and whether entries carry `lastmod`. */
@@ -46,6 +47,7 @@ const staticPaths = ({ pathPrefix }: StandardRouteOptions) => [
   pathPrefix || "/",
   getStandardRoute(routeTemplates, "collectionList", {}, { pathPrefix }),
   `${pathPrefix}/pages/projects`,
+  ...PROJECTS.map((project) => `${pathPrefix}${caseStudyPath(project)}`),
 ];
 
 const FIRST_PAGE = 1;

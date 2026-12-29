@@ -1,15 +1,18 @@
 import { withStorefrontRateLimit } from "@shopify/hydrogen";
 import { useState } from "react";
+import { Link } from "react-router";
 
 import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
+import { HexagonStage } from "~/components/projects/HexagonStage";
 import { ProjectList } from "~/components/projects/ProjectList";
-import { ProjectStage } from "~/components/projects/ProjectStage";
 import { EMAIL, SERVICES_URL } from "~/content/home";
+import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { loadFooterPosts } from "~/lib/footer-posts";
 import { storefrontClientContext } from "~/lib/storefront";
 
 import type { Route } from "./+types/pages.projects";
 
+const PICTURES = PROJECTS.map((project) => project.image);
 const HEADLINE = ["Shopify work", "I’ve built"];
 const TITLE = "Projects by John Jeffrey Jamen, Shopify app and theme developer";
 const DESCRIPTION =
@@ -34,9 +37,22 @@ export const loader = withStorefrontRateLimit(async ({ context }: Route.LoaderAr
 
 export default function Projects({ loaderData }: Route.ComponentProps) {
   const [current, setCurrent] = useState(0);
+  const [shown, setShown] = useState(0);
+  const project = PROJECTS[shown];
+
+  // The large picture repeats the list, so screen readers and the keyboard skip it.
+  const stage = project ? (
+    <Link className="jj-stage__open" to={caseStudyPath(project)} tabIndex={-1} aria-hidden="true">
+      <HexagonStage pictures={PICTURES} current={Math.max(0, current)} onShow={setShown} />
+      <span key={project.id} className="jj-stage__name">
+        {project.name}
+        <span>{project.kind}</span>
+      </span>
+    </Link>
+  ) : null;
 
   return (
-    <SplitPage headline={HEADLINE} hero={<ProjectStage current={current} />} posts={loaderData.posts}>
+    <SplitPage headline={HEADLINE} hero={stage} posts={loaderData.posts}>
       <section className="jj-section" aria-label="Projects">
         <p className="jj-intro">
           Case studies of the apps and stores I’ve built: the problem, what I did, and how it turned out.
