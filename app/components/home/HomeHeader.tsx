@@ -44,19 +44,21 @@ function NavLinks() {
   );
 }
 
-/** Sits on the colour. On narrower screens it stays at the top and turns solid past the hero. */
+/** Sits on the colour. On narrower screens it stays at the top and turns solid before the headline reaches it. */
 export function HomeHeader() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const hero = document.querySelector(".jj-hero");
-    if (!hero) return;
-    const watcher = new IntersectionObserver(([entry]) => setSolid(!entry?.isIntersecting), {
-      rootMargin: "-64px 0px 0px 0px",
+    const headline = document.querySelector(".jj-hero h1");
+    if (!headline) return;
+    const watcher = new IntersectionObserver(([entry]) => setSolid((entry?.intersectionRatio ?? 1) < 0.99), {
+      // Only the top edge counts: a headline cut off by the bottom of a short screen does not.
+      rootMargin: "-64px 0px 100% 0px",
+      threshold: 0.99,
     });
-    watcher.observe(hero);
+    watcher.observe(headline);
     return () => watcher.disconnect();
   }, []);
 
