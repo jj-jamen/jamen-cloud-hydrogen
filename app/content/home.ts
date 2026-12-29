@@ -1,7 +1,6 @@
 // Everything the home page says, in one place. Change the words here, not in the components.
 
-// Pages that are not built in Hydrogen yet open on the live Liquid site. When a page exists
-// here, change its link to a plain path.
+// The address search engines should keep, also from the preview.
 export const LIVE_SITE = "https://jamen.cloud";
 
 export const EMAIL = "connect@jamen.cloud";
@@ -17,16 +16,16 @@ export const BLOG_TAGLINE = "Dev notes by JJ Jamen";
 export const BLOG_DESCRIPTION =
   "Build smarter Shopify stores with agentic commerce, AI automation, custom Liquid themes, Shopify apps, Checkout Extensibility and Shopify Plus.";
 
+export const SERVICES_PATH = "/pages/services";
+
 export type NavLink = { label: string; href: string; external?: boolean };
 
 export const NAV: readonly NavLink[] = [
   { label: "Projects", href: "/pages/projects" },
-  { label: "Services", href: `${LIVE_SITE}/pages/services` },
+  { label: "Services", href: SERVICES_PATH },
   { label: "Blog", href: BLOG_PATH },
   { label: "GitHub", href: GITHUB, external: true },
 ];
-
-export const SERVICES_URL = `${LIVE_SITE}/pages/services`;
 
 export const FEATURES = [
   {

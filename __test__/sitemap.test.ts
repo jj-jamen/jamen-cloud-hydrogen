@@ -110,6 +110,7 @@ test("the static sitemap lists the home, all-collections and portfolio pages", a
     `${ORIGIN}/`,
     `${ORIGIN}/collections`,
     `${ORIGIN}/pages/projects`,
+    `${ORIGIN}/pages/services`,
     `${ORIGIN}/blogs/tldr`,
     ...CASE_STUDIES.map((id) => `${ORIGIN}/pages/project-${id}`),
   ]);
@@ -150,6 +151,7 @@ test("every path takes the locale's path prefix", async () => {
     `${ORIGIN}/fr-ca`,
     `${ORIGIN}/fr-ca/collections`,
     `${ORIGIN}/fr-ca/pages/projects`,
+    `${ORIGIN}/fr-ca/pages/services`,
     `${ORIGIN}/fr-ca/blogs/tldr`,
     ...CASE_STUDIES.map((id) => `${ORIGIN}/fr-ca/pages/project-${id}`),
   ]);

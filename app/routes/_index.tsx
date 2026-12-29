@@ -7,7 +7,7 @@ import { HeroShader } from "~/components/home/HeroShader";
 import { HoneycombMap } from "~/components/home/HoneycombMap";
 import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { WorkGrid } from "~/components/home/WorkGrid";
-import { EMAIL, FEATURES, LINKEDIN, SERVICES_URL } from "~/content/home";
+import { EMAIL, FEATURES, LINKEDIN, SERVICES_PATH } from "~/content/home";
 import { loadFooterPosts } from "~/lib/footer-posts";
 
 import type { Route } from "./+types/_index";
@@ -66,9 +66,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </li>
           ))}
         </ul>
-        <a className="jj-button" href={SERVICES_URL}>
+        <Link className="jj-button" to={SERVICES_PATH}>
           See all services
-        </a>
+        </Link>
       </section>
 
       <section className="jj-section jj-section--ruled" id="projects" aria-labelledby="jj-work-title">

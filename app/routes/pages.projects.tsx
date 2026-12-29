@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { SplitPage, splitPageLinks } from "~/components/home/SplitPage";
 import { HexagonStage } from "~/components/projects/HexagonStage";
 import { ProjectList } from "~/components/projects/ProjectList";
-import { EMAIL, SERVICES_URL } from "~/content/home";
+import { EMAIL, SERVICES_PATH } from "~/content/home";
 import { caseStudyPath, PROJECTS } from "~/content/projects";
 import { loadFooterPosts } from "~/lib/footer-posts";
 
@@ -65,9 +65,9 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
         </h2>
         <p>Tell me what you’re building, and I’ll come back with a clear plan and a fixed quote.</p>
         <div className="jj-place__links">
-          <a className="jj-button" href={`${SERVICES_URL}#start`}>
+          <Link className="jj-button" to={`${SERVICES_PATH}#start`}>
             Start a project
-          </a>
+          </Link>
           <a className="jj-button jj-button--quiet" href={`mailto:${EMAIL}`}>
             Email me
           </a>

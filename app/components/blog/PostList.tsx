@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 
-import { articlePath, EMAIL, SERVICES_URL } from "~/content/home";
+import { articlePath, EMAIL, SERVICES_PATH } from "~/content/home";
 import type { Post } from "~/lib/blog";
 import { postDate } from "~/lib/post-date";
 
@@ -77,9 +77,9 @@ export function PostList({ id, list, current }: PostListProps) {
       </p>
       <p className="jj-posts__foot">
         Have a Shopify project?{" "}
-        <a className="jj-link" href={`${SERVICES_URL}#start`}>
+        <Link className="jj-link" to={`${SERVICES_PATH}#start`}>
           Start it here
-        </a>{" "}
+        </Link>{" "}
         or{" "}
         <a className="jj-link" href={`mailto:${EMAIL}`}>
           email me

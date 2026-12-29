@@ -8,7 +8,7 @@ import {
 } from "@shopify/hydrogen";
 import type { SitemapType } from "@shopify/hydrogen/storefront-api-types";
 
-import { articlePath, BLOG_PATH } from "../content/home";
+import { articlePath, BLOG_PATH, SERVICES_PATH } from "../content/home";
 import { caseStudyPath, PROJECTS } from "../content/projects";
 import { routeTemplates } from "./route-templates";
 
@@ -53,6 +53,7 @@ const staticPaths = ({ pathPrefix }: StandardRouteOptions) => [
   pathPrefix || "/",
   getStandardRoute(routeTemplates, "collectionList", {}, { pathPrefix }),
   `${pathPrefix}/pages/projects`,
+  `${pathPrefix}${SERVICES_PATH}`,
   `${pathPrefix}${BLOG_PATH}`,
   ...PROJECTS.map((project) => `${pathPrefix}${caseStudyPath(project)}`),
 ];

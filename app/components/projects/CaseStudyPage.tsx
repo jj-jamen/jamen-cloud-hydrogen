@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { SplitPage } from "~/components/home/SplitPage";
 import type { CaseStudy } from "~/content/case-studies";
-import { EMAIL, SERVICES_URL } from "~/content/home";
+import { EMAIL, SERVICES_PATH } from "~/content/home";
 import { caseStudyPath, type Project, PROJECTS } from "~/content/projects";
 import type { FooterPost } from "~/lib/footer-posts";
 import { storePicture } from "~/lib/store-picture";
@@ -124,9 +124,9 @@ export function CaseStudyPage({ project, study, posts }: CaseStudyPageProps) {
         </h2>
         <p>{study.closing.text}</p>
         <div className="jj-place__links">
-          <a className="jj-button" href={`${SERVICES_URL}#start`}>
+          <Link className="jj-button" to={`${SERVICES_PATH}#start`}>
             Start a project
-          </a>
+          </Link>
           <a className="jj-button jj-button--quiet" href={`mailto:${EMAIL}`}>
             Email me
           </a>
